@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
-    Bell,
     LogOut,
-    MessageCircle,
     UserRound,
     ChevronLeft,
     CalendarDays,
@@ -13,10 +11,10 @@ import {
 } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
+import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
+import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
 import BookingList from '@/components/BookingList.vue';
 import type { Animal } from '@/types';
-import { useNotifications } from '@/composables/useNotifications';
-import ModalNotifications from '@/pages/Modals/ModalNotifications.vue';
 
 // /reservations            -> lista de reservas (cartões, no BookingList com role="owner")
 // /reservations?booking=ID -> detalhe de uma reserva (abaixo)
@@ -74,9 +72,6 @@ const processingId = ref<number | null>(null);
 const feedback = ref('');
 const feedbackType = ref<'success' | 'error'>('success');
 
-const showNotifications = ref(false);
-const { unreadCount } = useNotifications();
-
 function setFeedback(message: string, type: 'success' | 'error') {
     feedback.value = message;
     feedbackType.value = type;
@@ -110,8 +105,10 @@ function formatDay(day: string): string {
 }
 
 // Quem abre o detalhe pode ser o dono ou o petsitter da reserva (bookings.petsitter_id é o id do user)
-const page = usePage<{ auth: { user: { id: number } | null } }>();
-const viewerIsPetsitter = computed(() => !!booking.value && booking.value.petsitter_id === page.props.auth.user?.id);
+const page = usePage<{ auth: { isAdmin: boolean; user: { id: number; is_petsitter?: boolean } | null } }>();
+const viewerIsPetsitter = computed(() => page.props.auth.user?.is_petsitter === true);
+const showOwnerNavigation = computed(() => !viewerIsPetsitter.value || page.props.auth.isAdmin);
+const viewerIsBookingPetsitter = computed(() => !!booking.value && booking.value.petsitter_id === page.props.auth.user?.id);
 
 // O cartão do detalhe mostra a outra pessoa: o petsitter para o dono, o dono para o petsitter.
 // Vem da própria reserva (/api/petsitters/{id} com o id do user dava o petsitter errado)
@@ -209,32 +206,15 @@ onMounted(() => {
                 </a>
 
                 <div class="nav nav-pills border rounded-pill p-1 mx-auto">
-                    <a class="nav-link text-dark rounded-pill px-4" href="/">Início</a>
+                    <a v-if="showOwnerNavigation" class="nav-link text-dark rounded-pill px-4" href="/">Início</a>
                     <a class="nav-link text-dark rounded-pill px-4" href="/orders">Pedidos</a>
-                    <a class="nav-link text-dark rounded-pill px-4" href="/favorites">Favoritos</a>
+                    <a v-if="showOwnerNavigation" class="nav-link text-dark rounded-pill px-4" href="/favorites">Favoritos</a>
                     <a class="nav-link active rounded-pill px-4" href="/reservations" aria-current="page">Reservas</a>
+                    <AdminNavigationMenu />
                 </div>
 
                 <div class="d-flex align-items-center gap-3">
-                    <a href="/messages" class="text-dark" aria-label="Mensagens">
-                        <MessageCircle :size="25" />
-                    </a>
-
-                    <button
-                        type="button"
-                        class="text-dark bg-transparent border-0 p-0 position-relative"
-                        aria-label="Notificações"
-                        @click="showNotifications = true"
-                    >
-                        <Bell :size="25" />
-                        <span
-                            v-if="unreadCount > 0"
-                            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
-                            style="font-size: 0.6rem;"
-                        >
-                            {{ unreadCount > 9 ? '9+' : unreadCount }}
-                        </span>
-                    </button>
+                    <HeaderNotificationsChat />
 
                     <a href="/profile" class="text-dark" aria-label="Perfil">
                         <UserRound :size="25" />
@@ -253,7 +233,7 @@ onMounted(() => {
             </nav>
 
             <!-- Topo da lista: botão "Pedir reserva" -->
-            <div v-if="!bookingId" class="d-flex justify-content-end mt-4">
+            <div v-if="!bookingId && !page.props.auth.user?.is_petsitter" class="d-flex justify-content-end mt-4">
                 <a
                     href="/"
                     class="btn btn-primary rounded-pill d-inline-flex align-items-center gap-2 px-3"
@@ -264,7 +244,7 @@ onMounted(() => {
             </div>
 
             <!-- Botão de voltar -->
-            <div v-else class="mt-4">
+            <div v-else-if="bookingId" class="mt-4">
                 <a
                     href="/reservations"
                     class="btn btn-outline-secondary rounded-pill d-inline-flex align-items-center gap-2"
@@ -405,7 +385,7 @@ onMounted(() => {
 
                         <!-- Ações -->
                         <!-- Cancelar é do dono; o petsitter responde nos Pedidos -->
-                        <div v-if="booking.status === 'pending' && !viewerIsPetsitter" class="mt-3">
+                        <div v-if="booking.status === 'pending' && !viewerIsBookingPetsitter" class="mt-3">
                             <button
                                 type="button"
                                 class="btn btn-outline-danger w-100 rounded-pill py-2"
@@ -424,19 +404,10 @@ onMounted(() => {
             </div>
         </div>
 
-        <ModalNotifications
-            :show="showNotifications"
-            @close="showNotifications = false"
-            @mark-as-read="unreadCount = Math.max(0, unreadCount - 1)"
-        />
     </main>
 </template>
 
 <style scoped>
-.patudo-page {
-    background-color: var(--patudo-branco, #fffaf3);
-}
-
 .page-title {
     color: var(--patudo-castanhoDark, #2e1d14);
 }

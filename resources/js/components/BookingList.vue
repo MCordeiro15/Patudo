@@ -4,21 +4,24 @@
 // Estados da lista: carregamento, erro (com "Tentar novamente") e vazio.
 // role="petsitter" -> página Pedidos: os pedidos PENDENTES em que o user é o petsitter (Recusar / Aceitar).
 //                     Depois de respondido, o pedido sai daqui e passa para as Reservas.
-// role="owner"     -> página Reservas, com filtro por estado:
-//                     - as reservas em que o user é o dono, em todos os estados;
+// role="owner"     -> pedidos pendentes do dono (pendingOnly) ou Reservas com filtro por estado:
+//                     - as reservas em que o user é o dono, já respondidas;
 //                     - as reservas em que o user é o petsitter e que já não estão pendentes.
 //                     Cada cartão mostra a outra pessoa, os animais, as datas, o preço total e o estado,
 //                     e os botões do lado do user (dono: Cancelar/Conversar/Avaliar; petsitter: Conversar/Concluir).
 import { usePage } from '@inertiajs/vue3';
-import { ChevronRight, MapPin, UserRound } from '@lucide/vue';
-import { computed, onMounted, ref, watch } from 'vue';
+import { ChevronDown, ChevronRight, MapPin, Menu, UserRound } from '@lucide/vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { Animal } from '@/types';
 import ModalPetDetails, { type PetDetails } from '@/pages/Modals/ModalPetDetails.vue';
 import ModalReviewPetsitter, { type ReviewPayload } from '@/pages/Modals/ModalReviewPetsitter.vue';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     role: 'owner' | 'petsitter';
-}>();
+    pendingOnly?: boolean;
+}>(), {
+    pendingOnly: false,
+});
 
 // Pessoa da reserva (BookingResource): nome, localidade e foto
 type Person = { id: number; name: string | null; location: string | null; avatar_url: string | null } | null;
@@ -173,12 +176,27 @@ const statusShort: Record<string, string> = {
 
 const statusFilters: { value: 'all' | BookingStatus; label: string }[] = [
     { value: 'all', label: 'Todas' },
-    { value: 'pending', label: 'Pendentes' },
     { value: 'approved', label: 'Aceites' },
     { value: 'rejected', label: 'Rejeitadas' },
     { value: 'cancelled', label: 'Canceladas' },
     { value: 'completed', label: 'Concluídas' },
 ];
+const statusMenu = ref<HTMLDetailsElement | null>(null);
+const selectedStatusLabel = computed(() =>
+    statusFilters.find((filter) => filter.value === statusFilter.value)?.label ?? 'Todas',
+);
+
+function selectStatusFilter(value: 'all' | BookingStatus) {
+    statusFilter.value = value;
+    statusMenu.value?.removeAttribute('open');
+}
+
+function closeStatusMenuOnOutsideClick(event: MouseEvent) {
+    const menu = statusMenu.value;
+    if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.removeAttribute('open');
+    }
+}
 
 // ---------- Lista: filtro, ordenação e paginação ----------
 // Mais recente primeiro (created_at; em empate, id mais alto primeiro)
@@ -221,16 +239,16 @@ const loadBookings = async () => {
     loadError.value = '';
     try {
         // Pedidos: só os pendentes, filtrados na API (?pending=1).
-        // Reservas: todos os estados (o filtro por estado é feito aqui, nos botões de filtro).
+        // Reservas: só estados já respondidos, com filtro adicional nos botões.
         // A API pagina de 15 em 15, por isso lê todas as páginas.
-        const pendingParam = props.role === 'petsitter' ? '&pending=1' : '';
+        const pendingParam = props.role === 'petsitter' || props.pendingOnly ? '&pending=1' : '';
         const all: BookingItem[] = [];
         let pageNumber = 1;
         let lastPage = 1;
         do {
             const res = await apiFetch(`/api/bookings?page=${pageNumber}${pendingParam}`);
             if (!res.ok) {
-                loadError.value = props.role === 'petsitter'
+                loadError.value = props.role === 'petsitter' || props.pendingOnly
                     ? 'Não foi possível carregar os pedidos de reserva.'
                     : 'Não foi possível carregar as reservas.';
                 return;
@@ -241,11 +259,12 @@ const loadBookings = async () => {
             pageNumber++;
         } while (pageNumber <= lastPage);
 
-        // A API devolve as reservas onde és dono OU petsitter.
-        // Pedidos: os pendentes recebidos (o ?pending=1 também traz os teus pedidos como dono, por isso filtra-se aqui). Reservas: as tuas como dono + as recebidas já respondidas.
+        // A API devolve as reservas onde és dono OU petsitter; o lado e estado determinam a aba.
         bookings.value = props.role === 'petsitter'
             ? all.filter((b) => isPetsitterOf(b) && b.status === 'pending')
-            : all.filter((b) => b.user_id === currentUserId.value || (isPetsitterOf(b) && b.status !== 'pending'));
+            : props.pendingOnly
+                ? all.filter((b) => b.user_id === currentUserId.value && b.status === 'pending')
+                : all.filter((b) => (b.user_id === currentUserId.value || isPetsitterOf(b)) && b.status !== 'pending');
     } catch {
         loadError.value = 'Erro de conexão. Tente novamente.';
     } finally {
@@ -274,6 +293,9 @@ const updateStatus = async (b: BookingItem, newStatus: 'approved' | 'rejected' |
             if (props.role === 'petsitter') {
                 bookings.value = bookings.value.filter((item) => item.id !== b.id);
                 setFeedback(`${successMessages[newStatus]} Podes vê-la nas Reservas.`, 'success');
+            } else if (props.pendingOnly) {
+                bookings.value = bookings.value.filter((item) => item.id !== b.id);
+                setFeedback(successMessages[newStatus], 'success');
             } else {
                 b.status = newStatus;
                 setFeedback(successMessages[newStatus], 'success');
@@ -378,6 +400,11 @@ const submitBookingReview = async (payload: ReviewPayload) => {
 
 onMounted(() => {
     void loadBookings();
+    document.addEventListener('click', closeStatusMenuOnOutsideClick);
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener('click', closeStatusMenuOnOutsideClick);
 });
 </script>
 
@@ -409,24 +436,31 @@ onMounted(() => {
 
     <template v-else>
         <!-- Filtro por estado (só nas Reservas; nos Pedidos estão todos pendentes) -->
-        <div v-if="role === 'owner'" class="status-filters d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Filtrar por estado">
-            <button
-                v-for="f in statusFilters"
-                :key="f.value"
-                type="button"
-                class="btn btn-sm rounded-pill filter-chip"
-                :class="statusFilter === f.value ? 'active' : ''"
-                :aria-pressed="statusFilter === f.value"
-                @click="statusFilter = f.value"
-            >
-                {{ f.label }}
-            </button>
-        </div>
+        <details v-if="role === 'owner' && !pendingOnly" ref="statusMenu" class="status-filter-menu mb-4">
+            <summary class="status-filter-trigger" aria-label="Filtrar reservas por estado">
+                <Menu :size="20" aria-hidden="true" />
+                <span>Estado: {{ selectedStatusLabel }}</span>
+                <ChevronDown :size="16" aria-hidden="true" />
+            </summary>
+            <div class="status-filter-options" role="group" aria-label="Filtrar por estado">
+                <button
+                    v-for="f in statusFilters"
+                    :key="f.value"
+                    type="button"
+                    class="status-filter-option"
+                    :class="{ active: statusFilter === f.value }"
+                    :aria-pressed="statusFilter === f.value"
+                    @click="selectStatusFilter(f.value)"
+                >
+                    {{ f.label }}
+                </button>
+            </div>
+        </details>
 
         <!-- Estado vazio -->
         <div v-if="filteredBookings.length === 0" class="text-center text-secondary py-5">
-            <template v-if="role === 'petsitter'">
-                Não tens pedidos de reserva pendentes.
+            <template v-if="role === 'petsitter' || pendingOnly">
+                Ainda não tens pedidos de reserva pendentes.
             </template>
             <template v-else>
                 {{ bookings.length === 0
@@ -618,7 +652,7 @@ onMounted(() => {
                         <a
                             v-else
                             :href="`/reservations?booking=${b.id}`"
-                            class="btn btn-outline-primary btn-sm rounded-pill flex-fill"
+                            class="btn btn-primary btn-sm rounded-pill flex-fill"
                         >
                             Ver detalhe
                         </a>
@@ -665,7 +699,7 @@ onMounted(() => {
 
                             <a
                                 :href="`/reservations?booking=${b.id}`"
-                                class="btn btn-outline-primary btn-sm rounded-pill flex-fill"
+                                class="btn btn-primary btn-sm rounded-pill flex-fill"
                             >
                                 Ver detalhe
                             </a>
@@ -675,7 +709,7 @@ onMounted(() => {
                         <a
                             v-else
                             :href="`/reservations?booking=${b.id}`"
-                            class="btn btn-outline-primary btn-sm rounded-pill flex-fill"
+                            class="btn btn-primary btn-sm rounded-pill flex-fill"
                         >
                             Ver detalhe
                         </a>
@@ -942,27 +976,73 @@ onMounted(() => {
 }
 
 .status-cancelled {
-    background-color: #e6dfd9;
-    color: #7a6657;
+    background-color: #f9c9c9;
+    color: #dc2626;
 }
 
-/* Filtro por estado */
-.filter-chip {
+/* Menu de filtros por estado */
+.status-filter-menu {
+    position: relative;
+    width: fit-content;
+}
+
+.status-filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--patudo-terracota, #c2410c);
+    border-radius: 999px;
     color: var(--patudo-terracota, #c2410c);
     background-color: #ffffff;
-    border: 1px solid var(--patudo-terracota, #c2410c);
     font-weight: 600;
+    cursor: pointer;
+    list-style: none;
 }
 
-.filter-chip:hover {
+.status-filter-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.status-filter-trigger:hover,
+.status-filter-menu[open] .status-filter-trigger {
     background-color: #fdeee4;
     color: var(--patudo-terracota, #c2410c);
 }
 
-.filter-chip.active {
+.status-filter-options {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    left: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    min-width: 12rem;
+    padding: 0.35rem;
+    border: 1px solid var(--patudo-terracota, #c2410c);
+    border-radius: 0.85rem;
+    background-color: #ffffff;
+    box-shadow: 0 0.5rem 1.25rem rgb(46 29 20 / 14%);
+}
+
+.status-filter-option {
+    padding: 0.5rem 0.7rem;
+    border: 0;
+    border-radius: 0.55rem;
+    color: var(--patudo-terracota, #c2410c);
+    background: transparent;
+    font-weight: 600;
+    text-align: left;
+}
+
+.status-filter-option:hover,
+.status-filter-option:focus-visible {
+    background-color: #fdeee4;
+}
+
+.status-filter-option.active {
     color: #ffffff;
     background-color: var(--patudo-terracota, #c2410c);
-    border-color: var(--patudo-terracota, #c2410c);
 }
 
 /* Paginação com as cores do tema */

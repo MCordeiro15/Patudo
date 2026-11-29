@@ -29,21 +29,39 @@
     --bs-border-radius-lg: 1rem;
     --bs-border-radius-xl: 1.5rem;
 
-    --bs-font-sans-serif: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --bs-font-sans-serif:
+        'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+        Roboto, sans-serif;
     --bs-body-font-family: var(--bs-font-sans-serif);
 }
 
-html, body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+html,
+body {
+    font-family:
+        'Plus Jakarta Sans',
+        -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
 }
 
-button, input, select, textarea, .btn, .form-control, .table {
+button,
+input,
+select,
+textarea,
+.btn,
+.form-control,
+.table {
     font-family: inherit;
 }
 
 .btn-primary {
     --bs-btn-bg: var(--patudo-terracota);
     --bs-btn-border-color: var(--patudo-terracota);
+    --bs-btn-disabled-bg: var(--patudo-terracota);
+    --bs-btn-disabled-border-color: var(--patudo-terracota);
+    --bs-btn-disabled-color: #ffffff;
     --bs-btn-hover-bg: var(--patudo-laranjaVivo);
     --bs-btn-hover-border-color: var(--patudo-laranjaVivo);
     --bs-btn-color: #ffffff;
@@ -121,6 +139,46 @@ button, input, select, textarea, .btn, .form-control, .table {
     line-height: normal;
 }
 
+.patudo-icon-action {
+    display: inline-flex;
+    width: 2.25rem;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.patudo-icon-action:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.patudo-icon-action-edit,
+.patudo-icon-action-add {
+    color: var(--patudo-terracota, #c2410c);
+}
+
+.patudo-icon-action-edit:hover,
+.patudo-icon-action-edit:focus-visible,
+.patudo-icon-action-add:hover,
+.patudo-icon-action-add:focus-visible {
+    background-color: #fdeee4;
+}
+
+.patudo-icon-action-delete {
+    color: #dc2626;
+}
+
+.patudo-icon-action-delete:hover,
+.patudo-icon-action-delete:focus-visible {
+    background-color: #fee2e2;
+}
+
 .patudo-page-shell {
     min-height: 100vh;
     display: flex;
@@ -138,10 +196,22 @@ button, input, select, textarea, .btn, .form-control, .table {
     z-index: 1;
 }
 
+/* Páginas do admin: barra lateral à esquerda e conteúdo à direita */
+.patudo-admin-shell {
+    flex-direction: row;
+}
+
+.patudo-admin-shell .patudo-content {
+    flex: 1;
+    min-width: 0;
+}
+
 .patudo-navbar {
     width: 200px;
     min-width: 200px;
-    min-height: 100vh;
+    height: 100vh;
+    position: sticky;
+    top: 0;
     background-color: #ffffff;
     border-right: 1px solid var(--patudo-laranjaVivo);
     display: flex;
@@ -194,8 +264,9 @@ button, input, select, textarea, .btn, .form-control, .table {
     font-size: 0.85rem;
     font-weight: 600;
 
-    transition: background-color 0.2s ease,
-    color 0.2s ease;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
 }
 
 .patudo-navbar .navbar-link:hover {
@@ -295,3 +366,4 @@ button, input, select, textarea, .btn, .form-control, .table {
 .nav-pills .nav-link:not(.active):hover {
     color: var(--patudo-terracota, #c2410c) !important;
 }
+

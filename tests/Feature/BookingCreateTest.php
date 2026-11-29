@@ -1,26 +1,27 @@
 <?php
 
 /**
- * Testes da criação de reservas (KAN-215): disponibilidade do petsitter pelos dias da semana,
- * pagamento fictício com o saldo do utilizador e regras já existentes do POST /api/bookings.
- * Tests for booking creation (KAN-215): petsitter availability by weekday, fictitious payment with
- * the user's balance and the existing POST /api/bookings rules.
+ * Testes da criação de reservas (KAN-215): disponibilidade do petsitter pelos dias da semana
+ * e regras já existentes do POST /api/bookings.
+ * Tests for booking creation (KAN-215): petsitter availability by weekday and the existing
+ * POST /api/bookings rules.
  */
 use App\Models\Animal;
 use App\Models\Booking;
+use App\Models\Notification;
 use App\Models\Petsitter;
 use App\Models\PetsitterService;
 use App\Models\User;
 
 /**
- * Cenário base: dono com saldo, animal dele, petsitter aprovado (segunda a sexta) com serviço a 20 €/dia.
+ * Cenário base: dono, animal dele, petsitter aprovado (segunda a sexta) com serviço a 20 €/dia.
  *
  * @return array{0: User, 1: Petsitter, 2: PetsitterService, 3: Animal}
  */
-function bookingScenario(float $credit = 500, array $availability = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']): array
+function bookingScenario(array $availability = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']): array
 {
-    $owner = User::factory()->create(['credit' => $credit]);
-    $animal = Animal::factory()->create(['user_id' => $owner->id]);
+    $owner = User::factory()->create();
+    $animal = Animal::factory()->create(['user_id' => $owner->id, 'size' => 'small']);
     $petsitter = Petsitter::factory()->approved()->create(['availability_days' => $availability]);
     $service = PetsitterService::create(['petsitter_id' => $petsitter->user_id, 'type' => 'pet-sitting', 'price' => 20]);
 
@@ -45,8 +46,8 @@ function bookingPayload(Petsitter $petsitter, PetsitterService $service, Animal 
     ], $overrides);
 }
 
-test('a booking is paid with the balance and created as pending', function () {
-    [$owner, $petsitter, $service, $animal] = bookingScenario(credit: 100);
+test('a booking is created as pending with the total from the service price', function () {
+    [$owner, $petsitter, $service, $animal] = bookingScenario();
 
     $this->actingAs($owner)
         ->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal))
@@ -56,30 +57,48 @@ test('a booking is paid with the balance and created as pending', function () {
         ->assertJsonPath('data.zone', 'Ponta Delgada')
         ->assertJsonPath('data.message', 'Ele gosta de passear de manhã.');
 
-    // 20 € x 3 dias = 60 €, descontados do saldo
-    expect((float) $owner->fresh()->credit)->toBe(40.0);
+    // 20 € x 3 dias = 60 €
+    expect((float) Booking::first()->total_price)->toBe(60.0);
 });
 
-test('without enough balance it returns 422 and nothing is created or charged', function () {
-    [$owner, $petsitter, $service, $animal] = bookingScenario(credit: 59.99);
+test('a petsitter cannot be booked with an animal size they do not accept', function () {
+    [$owner, $petsitter, $service, $animal] = bookingScenario();
+    $animal->update(['size' => 'Large']);
 
     $this->actingAs($owner)
         ->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors('credit');
+        ->assertJsonValidationErrors('animal_ids');
 
-    expect(Booking::count())->toBe(0)
-        ->and((float) $owner->fresh()->credit)->toBe(59.99);
+    expect(Booking::count())->toBe(0);
 });
 
-test('the exact balance is enough and leaves it at zero', function () {
-    [$owner, $petsitter, $service, $animal] = bookingScenario(credit: 60);
+test('a petsitter accepts an animal whose size is listed regardless of case', function () {
+    [$owner, $petsitter, $service, $animal] = bookingScenario();
+    $animal->update(['size' => 'Medium']);
 
     $this->actingAs($owner)
         ->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal))
         ->assertCreated();
 
-    expect((float) $owner->fresh()->credit)->toBe(0.0);
+    expect(Booking::count())->toBe(1);
+});
+
+test('creating a booking sends the petsitter an unread notification linked to the booking', function () {
+    [$owner, $petsitter, $service, $animal] = bookingScenario();
+
+    $response = $this->actingAs($owner)
+        ->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal))
+        ->assertCreated();
+
+    $bookingId = $response->json('data.id');
+    $notification = Notification::where('user_id', $petsitter->user_id)->first();
+
+    expect($notification)->not->toBeNull()
+        ->and($notification->type)->toBe('booking')
+        ->and($notification->message)->toBe('Novo pedido de reserva')
+        ->and($notification->read_at)->toBeNull()
+        ->and($notification->booking_id)->toBe($bookingId);
 });
 
 test('a day the petsitter does not work returns 422 on start_date with the day name', function () {
@@ -91,12 +110,11 @@ test('a day the petsitter does not work returns 422 on start_date with the day n
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['start_date' => 'quarta-feira']);
 
-    expect(Booking::count())->toBe(0)
-        ->and((float) $owner->fresh()->credit)->toBe(500.0);
+    expect(Booking::count())->toBe(0);
 });
 
 test('a long booking needs every weekday', function () {
-    [$owner, $petsitter, $service, $animal] = bookingScenario(credit: 1000);
+    [$owner, $petsitter, $service, $animal] = bookingScenario();
     $monday = now()->next('Monday');
 
     // segunda a segunda seguinte passa pelo fim de semana: a factory só trabalha de segunda a sexta
@@ -127,7 +145,7 @@ test('the user id comes from the session, not from the request', function () {
         ->assertJsonPath('data.user_id', $owner->id);
 });
 
-test('animals of another user, a petsitter not approved and booking yourself return 422', function () {
+test('foreign animals and pending profiles are validation errors while approved sitters cannot book', function () {
     [$owner, $petsitter, $service, $animal] = bookingScenario();
 
     // animal de outra pessoa
@@ -147,8 +165,8 @@ test('animals of another user, a petsitter not approved and booking yourself ret
     // reservar a si próprio
     $this->actingAs($petsitter->user)
         ->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal))
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('petsitter_id');
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Um petsitter não pode fazer reservas.');
 
     expect(Booking::count())->toBe(0);
 });
@@ -167,7 +185,7 @@ test('exit hour before entrance hour on the same day returns 422', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors('exit_hour');
 
-    expect((float) $owner->fresh()->credit)->toBe(500.0);
+    expect(Booking::count())->toBe(0);
 });
 
 test('the message is limited to 500 characters', function () {
@@ -179,8 +197,118 @@ test('the message is limited to 500 characters', function () {
         ->assertJsonValidationErrors('message');
 });
 
-test('the owner sees their own balance in /api/me', function () {
-    $owner = User::factory()->create(['credit' => 123.45]);
+test('a petsitter cannot create a booking (403)', function () {
+    [, $petsitter, $service] = bookingScenario();
 
-    $this->actingAs($owner)->getJson('/api/me')->assertJsonPath('data.credit', 123.45);
+    // outro petsitter, aprovado (is_petsitter = true), com um animal seu
+    $otherPetsitter = User::factory()->petsitter()->create();
+    Petsitter::factory()->approved()->create(['user_id' => $otherPetsitter->id]);
+    $ownAnimal = Animal::factory()->create(['user_id' => $otherPetsitter->id]);
+
+    $this->actingAs($otherPetsitter)
+        ->postJson('/api/bookings', bookingPayload($petsitter, $service, $ownAnimal))
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Um petsitter não pode fazer reservas.');
+
+    expect(Booking::count())->toBe(0);
+});
+
+test('a candidate still pending approval can book as an owner', function () {
+    [, $petsitter, $service] = bookingScenario();
+
+    // candidatura pendente: ainda não é petsitter (is_petsitter = false)
+    $candidate = Petsitter::factory()->create(['approval_status' => 'pending'])->user;
+    $animal = Animal::factory()->create(['user_id' => $candidate->id]);
+
+    $this->actingAs($candidate)
+        ->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal))
+        ->assertCreated();
+});
+
+test('a petsitter cannot receive overlapping bookings for different services', function () {
+    [$owner, $petsitter, $service, $animal] = bookingScenario();
+    $otherService = PetsitterService::create([
+        'petsitter_id' => $petsitter->user_id,
+        'type' => 'dog-walking',
+        'price' => 15,
+    ]);
+    $monday = now()->next('Monday')->toDateString();
+
+    $this->actingAs($owner)
+        ->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal, [
+            'start_date' => $monday,
+            'end_date' => $monday,
+            'entrance_hour' => '12:00',
+            'exit_hour' => '13:00',
+        ]))
+        ->assertCreated();
+
+    $this->postJson('/api/bookings', bookingPayload($petsitter, $otherService, $animal, [
+        'start_date' => $monday,
+        'end_date' => $monday,
+        'entrance_hour' => '12:30',
+        'exit_hour' => '13:30',
+    ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('start_date');
+
+    expect(Booking::count())->toBe(1);
+});
+
+test('a booking can start exactly when the previous booking ends', function () {
+    [$owner, $petsitter, $service, $animal] = bookingScenario();
+    $monday = now()->next('Monday')->toDateString();
+
+    $this->actingAs($owner)
+        ->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal, [
+            'start_date' => $monday,
+            'end_date' => $monday,
+            'entrance_hour' => '12:00',
+            'exit_hour' => '13:00',
+        ]))
+        ->assertCreated();
+
+    $this->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal, [
+        'start_date' => $monday,
+        'end_date' => $monday,
+        'entrance_hour' => '13:00',
+        'exit_hour' => '14:00',
+    ]))
+        ->assertCreated();
+
+    expect(Booking::count())->toBe(2);
+});
+
+test('booking availability check reports overlapping and consecutive hours', function () {
+    [$owner, $petsitter, $service, $animal] = bookingScenario();
+    $monday = now()->next('Monday')->toDateString();
+
+    $this->actingAs($owner)
+        ->postJson('/api/bookings', bookingPayload($petsitter, $service, $animal, [
+            'start_date' => $monday,
+            'end_date' => $monday,
+            'entrance_hour' => '12:00',
+            'exit_hour' => '13:00',
+        ]))
+        ->assertCreated();
+
+    $this->getJson('/api/bookings/availability?'.http_build_query([
+        'petsitter_id' => $petsitter->user_id,
+        'start_date' => $monday,
+        'end_date' => $monday,
+        'entrance_hour' => '12:30',
+        'exit_hour' => '13:30',
+    ]))
+        ->assertOk()
+        ->assertJsonPath('available', false);
+
+    $this->getJson('/api/bookings/availability?'.http_build_query([
+        'petsitter_id' => $petsitter->user_id,
+        'start_date' => $monday,
+        'end_date' => $monday,
+        'entrance_hour' => '13:00',
+        'exit_hour' => '14:00',
+    ]))
+        ->assertOk()
+        ->assertJsonPath('available', true);
 });

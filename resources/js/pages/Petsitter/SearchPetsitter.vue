@@ -4,19 +4,16 @@
 import { ref, onMounted } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
-    Bell,
     ChevronRight,
     Heart,
     LogOut,
     MapPin,
-    MessageCircle,
-    SlidersHorizontal,
     Star,
     UserRound,
 } from '@lucide/vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
-import ModalNotifications from '@/pages/Modals/ModalNotifications.vue';
-import { useNotifications } from '@/composables/useNotifications';
+import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
+import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
 
 //defineOptions({ layout: null });
 
@@ -37,8 +34,6 @@ const petsitters = ref<PetsitterApiData[]>([]);
 const favourites = ref<number[]>([]);
 const error = ref<string | null>(null);
 const loading = ref(true);
-const showNotifications = ref(false);
-const { unreadCount } = useNotifications();
 
 function isFavourite(petsitterId: number): boolean {
     return favourites.value.includes(petsitterId);
@@ -254,18 +249,11 @@ onMounted(() => {
                     >
                         Reservas
                     </a>
+                    <AdminNavigationMenu />
                 </div>
 
                 <div class="d-flex align-items-center gap-3">
-                    <a href="/messages" class="text-dark">
-                        <MessageCircle :size="25" />
-                    </a>
-                    <button type="button" class="text-dark bg-transparent border-0 p-0 position-relative" @click="showNotifications = true">
-                        <Bell :size="25" />
-                        <span v-if="unreadCount > 0" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
-                            {{ unreadCount > 9 ? '9+' : unreadCount }}
-                        </span>
-                    </button>
+                    <HeaderNotificationsChat />
                     <button
                         type="button"
                         class="text-dark p-0 border-0 bg-transparent"
@@ -287,18 +275,11 @@ onMounted(() => {
             </nav>
 
             <div
-                class="d-flex align-items-center justify-content-between gap-3 m-5"
+                class="d-flex align-items-center gap-3 m-5"
             >
                 <h1 class="h2 mb-0 text-nowrap">
                     Encontra o cuidador ideal para o teu animal
                 </h1>
-
-                <button
-                    class="btn btn-outline-secondary rounded-pill text-nowrap"
-                >
-                    <SlidersHorizontal :size="18" class="me-2" />
-                    Filtros (X)
-                </button>
             </div>
 
             <!-- Error message -->
@@ -434,11 +415,6 @@ onMounted(() => {
         </div>
     </main>
 
-    <ModalNotifications
-        :show="showNotifications"
-        @close="showNotifications = false"
-        @mark-as-read="unreadCount = Math.max(0, unreadCount - 1)"
-    />
 </template>
 
 <style scoped>
