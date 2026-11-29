@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 
@@ -80,6 +80,12 @@ interface AdminNavItem {
     active?: boolean;
 }
 
+interface AdminCountsProps {
+    pending_petsitters?: number;
+    open_reports?: number;
+    open_support?: number;
+}
+
 function getXsrf(): string {
     const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : '';
@@ -135,17 +141,31 @@ const pageSize = 8;
 const totalItems = ref(0);
 const loading = ref(false);
 
+const inertiaPage = usePage();
+const adminCounts = computed(
+    () => (inertiaPage.props as { adminCounts?: AdminCountsProps }).adminCounts,
+);
+
 const navItems = computed<AdminNavItem[]>(() => [
     { label: 'Utilizadores', href: '/admin/users' },
     {
         label: 'Verificações',
         href: '/admin/petsitters/pending',
-        badge: pendingVerifications.value,
+        badge:
+            adminCounts.value?.pending_petsitters ?? pendingVerifications.value,
     },
     { label: 'Reservas', href: '/admin/bookings', active: true },
     { label: 'Avaliações', href: '/admin/reviews' },
-    { label: 'Denúncias', href: '/admin/reports', badge: 3 },
-    { label: 'Suporte', href: '/admin/support', badge: 2 },
+    {
+        label: 'Denúncias',
+        href: '/admin/reports',
+        badge: adminCounts.value?.open_reports ?? 3,
+    },
+    {
+        label: 'Suporte',
+        href: '/admin/support',
+        badge: adminCounts.value?.open_support ?? 2,
+    },
     { label: 'Definições', href: '/admin/settings' },
 ]);
 
@@ -291,31 +311,32 @@ const paginatedBookings = computed(() => filteredBookings.value);
 
     <div class="patudo-page-shell patudo-admin-shell">
         <aside class="patudo-navbar" aria-label="Menu de administração">
-            <a
+            <Link
                 class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2"
                 href="/"
             >
                 <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
                 <span>Patudo</span>
-            </a>
+            </Link>
 
             <div class="navbar-section-title">Administração</div>
 
             <nav class="navbar-nav">
-                <a
+                <Link
                     v-for="item in navItems"
-                    :key="item.label"
+                    :key="item.href"
                     :href="item.href"
                     class="navbar-link"
                     :class="{ active: item.active }"
+                    :aria-current="item.active ? 'page' : undefined"
                 >
                     <span>{{ item.label }}</span>
                     <span
                         v-if="item.badge !== undefined && item.badge !== null"
                         class="navbar-badge"
-                        >{{ item.badge }}</span
+                    >{{ item.badge }}</span
                     >
-                </a>
+                </Link>
             </nav>
 
             <div class="navbar-footer">
@@ -391,76 +412,76 @@ const paginatedBookings = computed(() => filteredBookings.value);
                 <div class="table-responsive">
                     <table class="table align-middle mb-0 bookings-table">
                         <thead>
-                            <tr class="text-secondary small text-uppercase">
-                                <th>Nº</th>
-                                <th>Dono</th>
-                                <th>Cuidador</th>
-                                <th>Serviço</th>
-                                <th>Período</th>
-                                <th>Total</th>
-                                <th>Estado</th>
-                                <th class="text-end">Ações</th>
-                            </tr>
+                        <tr class="text-secondary small text-uppercase">
+                            <th>Nº</th>
+                            <th>Dono</th>
+                            <th>Cuidador</th>
+                            <th>Serviço</th>
+                            <th>Período</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
                         </thead>
                         <tbody>
-                            <tr
-                                v-for="booking in paginatedBookings"
-                                :key="booking.id"
-                                class="booking-row"
-                            >
-                                <td class="fw-bold">#{{ booking.id }}</td>
-                                <td>
-                                    <div
-                                        class="d-flex align-items-center gap-2"
-                                    >
-                                        <img
-                                            v-if="booking.ownerAvatar"
-                                            :src="booking.ownerAvatar"
-                                            :alt="booking.ownerName"
-                                            class="person-avatar"
-                                        />
-                                        <span
-                                            v-else
-                                            class="person-avatar"
-                                        ></span>
-                                        <div>
-                                            <div class="fw-semibold">
-                                                {{ booking.ownerName }}
-                                            </div>
-                                            <small class="text-secondary">{{
+                        <tr
+                            v-for="booking in paginatedBookings"
+                            :key="booking.id"
+                            class="booking-row"
+                        >
+                            <td class="fw-bold">#{{ booking.id }}</td>
+                            <td>
+                                <div
+                                    class="d-flex align-items-center gap-2"
+                                >
+                                    <img
+                                        v-if="booking.ownerAvatar"
+                                        :src="booking.ownerAvatar"
+                                        :alt="booking.ownerName"
+                                        class="person-avatar"
+                                    />
+                                    <span
+                                        v-else
+                                        class="person-avatar"
+                                    ></span>
+                                    <div>
+                                        <div class="fw-semibold">
+                                            {{ booking.ownerName }}
+                                        </div>
+                                        <small class="text-secondary">{{
                                                 booking.petName
                                             }}</small>
-                                        </div>
                                     </div>
-                                </td>
-                                <td>
-                                    <div
-                                        class="d-flex align-items-center gap-2"
-                                    >
-                                        <img
-                                            v-if="booking.sitterAvatar"
-                                            :src="booking.sitterAvatar"
-                                            :alt="booking.sitterName"
-                                            class="person-avatar"
-                                        />
-                                        <span
-                                            v-else
-                                            class="person-avatar"
-                                        ></span>
-                                        <div>
-                                            <div class="fw-semibold">
-                                                {{ booking.sitterName }}
-                                            </div>
-                                            <small class="text-secondary">{{
+                                </div>
+                            </td>
+                            <td>
+                                <div
+                                    class="d-flex align-items-center gap-2"
+                                >
+                                    <img
+                                        v-if="booking.sitterAvatar"
+                                        :src="booking.sitterAvatar"
+                                        :alt="booking.sitterName"
+                                        class="person-avatar"
+                                    />
+                                    <span
+                                        v-else
+                                        class="person-avatar"
+                                    ></span>
+                                    <div>
+                                        <div class="fw-semibold">
+                                            {{ booking.sitterName }}
+                                        </div>
+                                        <small class="text-secondary">{{
                                                 booking.location
                                             }}</small>
-                                        </div>
                                     </div>
-                                </td>
-                                <td>{{ booking.service }}</td>
-                                <td>{{ booking.period }}</td>
-                                <td class="fw-bold">{{ booking.total }} €</td>
-                                <td>
+                                </div>
+                            </td>
+                            <td>{{ booking.service }}</td>
+                            <td>{{ booking.period }}</td>
+                            <td class="fw-bold">{{ booking.total }} €</td>
+                            <td>
                                     <span
                                         class="status-pill"
                                         :class="
@@ -527,26 +548,26 @@ const paginatedBookings = computed(() => filteredBookings.value);
                                         </svg>
                                         {{ statusLabels[booking.status] }}
                                     </span>
-                                </td>
-                                <td class="text-end">
-                                    <button
-                                        type="button"
-                                        class="btn btn-outline-primary"
-                                        @click="viewBooking(booking.id)"
-                                    >
-                                        Ver
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr v-if="paginatedBookings.length === 0">
-                                <td
-                                    colspan="8"
-                                    class="text-center text-secondary py-4"
+                            </td>
+                            <td class="text-end">
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-primary"
+                                    @click="viewBooking(booking.id)"
                                 >
-                                    Nenhuma reserva encontrada com os filtros
-                                    atuais.
-                                </td>
-                            </tr>
+                                    Ver
+                                </button>
+                            </td>
+                        </tr>
+                        <tr v-if="paginatedBookings.length === 0">
+                            <td
+                                colspan="8"
+                                class="text-center text-secondary py-4"
+                            >
+                                Nenhuma reserva encontrada com os filtros
+                                atuais.
+                            </td>
+                        </tr>
                         </tbody>
                     </table>
                 </div>
