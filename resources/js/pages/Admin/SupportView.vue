@@ -16,6 +16,7 @@ interface Message {
 
 interface Ticket {
     id: number;
+    userId: number;
     subject: string; // texto curto na lista
     title: string; // título no detalhe
     userName: string;
@@ -32,6 +33,7 @@ interface Ticket {
 const tickets = ref<Ticket[]>([
     {
         id: 87,
+        userId: 1,
         subject: 'Conta suspensa',
         title: 'Pedido de revisão da suspensão',
         userName: 'Nome do utilizador',
@@ -48,6 +50,7 @@ const tickets = ref<Ticket[]>([
     },
     {
         id: 84,
+        userId: 1,
         subject: 'Erro ao fazer uma reserva',
         title: 'Erro ao fazer uma reserva',
         userName: 'Nome do utilizador',
@@ -61,6 +64,7 @@ const tickets = ref<Ticket[]>([
     },
     {
         id: 79,
+        userId: 1,
         subject: 'Dúvida sobre verificação',
         title: 'Dúvida sobre verificação',
         userName: 'Nome do utilizador',
@@ -74,6 +78,7 @@ const tickets = ref<Ticket[]>([
     },
     {
         id: 75,
+        userId: 1,
         subject: 'Não consigo entrar',
         title: 'Não consigo entrar na conta',
         userName: 'Nome do utilizador',
@@ -87,6 +92,7 @@ const tickets = ref<Ticket[]>([
     },
     {
         id: 72,
+        userId: 1,
         subject: 'Pagamento não recebido',
         title: 'Pagamento não recebido',
         userName: 'Nome do utilizador',
@@ -103,6 +109,7 @@ const tickets = ref<Ticket[]>([
     },
     {
         id: 60,
+        userId: 1,
         subject: 'Alterar email da conta',
         title: 'Alterar email da conta',
         userName: 'Nome do utilizador',
@@ -288,7 +295,9 @@ const logout = () => router.post('/logout');
                                 <h2>{{ selected.title }}</h2>
                                 <small>Pedido #{{ String(selected.id).padStart(4, '0') }} · {{ selected.detailAgo }}</small>
                             </div>
-                            <span class="status-pill"><i class="dot"></i>{{ statusLabels[selected.status] }}</span>
+                            <span class="status-pill" :class="`status-pill--${selected.status}`">
+                                <i class="dot"></i>{{ statusLabels[selected.status] }}
+                            </span>
                         </div>
 
                         <div class="user-card">
@@ -297,7 +306,7 @@ const logout = () => router.post('/logout');
                                 <strong>{{ selected.userName }}</strong>
                                 <small>{{ userSubtitle(selected) }}</small>
                             </div>
-                            <button type="button" class="view-account">Ver conta ›</button>
+                            <Link :href="`/admin/users/${selected.userId}`" class="view-account">Ver conta ›</Link>
                         </div>
 
                         <div ref="messagesBox" class="messages">
@@ -646,18 +655,32 @@ h1 {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    border: 1.5px solid #c2410c;
     border-radius: 999px;
     padding: 5px 20px;
     font-size: 0.72rem;
     font-weight: 700;
 }
 
+.status-pill--open {
+    border: 1.5px solid #15803d;
+    color: #15803d;
+}
+
+.status-pill--in_progress {
+    border: 1.5px solid #a16207;
+    color: #a16207;
+}
+
+.status-pill--closed {
+    border: 1.5px solid #b91c1c;
+    color: #b91c1c;
+}
+
 .dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background-color: #c2410c;
+    background-color: currentColor;
 }
 
 .user-card {
@@ -687,12 +710,14 @@ h1 {
 }
 
 .view-account {
+    display: inline-block;
     background: none;
     border: 0;
     color: #c2410c;
     font-size: 0.65rem;
     font-weight: 700;
     text-decoration: underline;
+    cursor: pointer;
 }
 
 .messages {
