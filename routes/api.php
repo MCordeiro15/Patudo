@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\API\Admin\ReportsController as AdminReportsController;
 use App\Http\Controllers\API\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\API\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\API\Admin\UserController as AdminUserController;
 use App\Http\Controllers\API\AnimalController;
 use App\Http\Controllers\API\AuthController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\API\PetsitterServiceController;
 use App\Http\Controllers\API\PostController;
 use App\Http\Controllers\API\PostFavouriteController;
 use App\Http\Controllers\API\ReviewController;
+use App\Http\Controllers\API\SupportTicketMessageController;
 use App\Http\Controllers\API\SupportTicketsController;
 use App\Http\Controllers\API\UserController;
 use App\Http\Middleware\EnsureAccountActive;
@@ -132,6 +134,12 @@ Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function 
     Route::get('/support-tickets/{ticket}', [SupportTicketsController::class, 'show']);
     Route::post('/support-tickets/{ticket}/claim', [SupportTicketsController::class, 'claim']);
     Route::post('/support-tickets/{ticket}/close', [SupportTicketsController::class, 'close']);
+    // Conversa do ticket: sem EnsureAccountActive porque o suporte é o único acesso de quem está suspenso
+    // (o controller bloqueia contas banidas e, para suspensos, tudo o que não seja pedido de ajuda)
+    Route::get('/support-tickets/{ticket}/messages', [SupportTicketMessageController::class, 'index'])
+        ->withoutMiddleware(EnsureAccountActive::class);
+    Route::post('/support-tickets/{ticket}/messages', [SupportTicketMessageController::class, 'store'])
+        ->withoutMiddleware(EnsureAccountActive::class);
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index']);
@@ -173,4 +181,9 @@ Route::middleware(['auth:sanctum', 'can:admin', EnsureAccountActive::class])->pr
     Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
     Route::post('/reviews/{review}/publish', [AdminReviewController::class, 'publish'])->name('reviews.publish');
     Route::post('/reviews/{review}/remove', [AdminReviewController::class, 'remove'])->name('reviews.remove');
+
+    // Suporte: pedidos de ajuda com separadores, pesquisa, detalhe com a conversa e arquivar
+    Route::get('/support-tickets', [AdminSupportTicketController::class, 'index'])->name('support-tickets.index');
+    Route::get('/support-tickets/{ticket}', [AdminSupportTicketController::class, 'show'])->name('support-tickets.show');
+    Route::post('/support-tickets/{ticket}/archive', [AdminSupportTicketController::class, 'archive'])->name('support-tickets.archive');
 });

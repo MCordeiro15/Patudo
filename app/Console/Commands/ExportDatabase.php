@@ -47,6 +47,7 @@ class ExportDatabase extends Command
             'favourites',
             'post_favourites',
             'support_tickets',
+            'support_ticket_messages',
             'user_notes',
             'petsitter_applications',
         ];

@@ -47,6 +47,9 @@ class ExportedDataSeeder extends Seeder
   'support_tickets' => 
   array (
   ),
+  'support_ticket_messages' => 
+  array (
+  ),
   'user_notes' => 
   array (
   ),

@@ -44,6 +44,22 @@ class SupportTicketPolicy
     }
 
     /**
+     * Responder na conversa: o dono do ticket ou qualquer admin (mesmo depois do claim).
+     */
+    public function reply(User $user, SupportTicket $ticket): bool
+    {
+        return $user->isAdmin() || $user->id === $ticket->user_id;
+    }
+
+    /**
+     * Apenas admins podem arquivar um ticket.
+     */
+    public function archive(User $user, SupportTicket $ticket): bool
+    {
+        return $user->isAdmin();
+    }
+
+    /**
      * Apenas admins podem fechar um ticket.
      */
     public function close(User $user, SupportTicket $ticket): bool
