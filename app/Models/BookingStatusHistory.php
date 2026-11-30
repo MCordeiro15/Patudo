@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BookingStatusHistory extends Model
 {
+    // a migração cria a tabela no singular (sem isto o Laravel procurava "booking_status_histories")
+    protected $table = 'booking_status_history';
+
     protected $fillable = [
         'booking_id',
         'old_status',

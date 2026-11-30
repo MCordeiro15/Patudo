@@ -8,6 +8,7 @@ use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use Illuminate\Support\Facades\DB;
 use App\Models\BookingStatusHistory;
+use App\Models\Notification;
 
 class BookingController extends Controller
 {
@@ -75,9 +76,11 @@ class BookingController extends Controller
 
     public function cancel(Request $request, Booking $booking)
     {
-        if ($booking->status === 'completed') {
+        // só se cancela uma reserva que ainda está a decorrer (pendente ou aceite);
+        // concluídas, recusadas e já canceladas ficam como estão
+        if (! in_array($booking->status, ['pending', 'approved'], true)) {
             return response()->json([
-                'message' => 'Não é possível cancelar uma reserva concluída.',
+                'message' => 'Só é possível cancelar reservas pendentes ou aceites.',
             ], 422);
         }
 
@@ -94,6 +97,16 @@ class BookingController extends Controller
                 'new_status' => 'cancelled',
                 'changed_by' => $request->user()->id,
             ]);
+
+            // avisa o dono e o petsitter, como quando são eles a mudar o estado
+            foreach ([$booking->user_id, $booking->petsitter_id] as $userId) {
+                Notification::create([
+                    'user_id' => $userId,
+                    'type' => 'booking',
+                    'message' => 'A reserva foi cancelada pela administração.',
+                    'booking_id' => $booking->id,
+                ]);
+            }
         });
 
         return response()->json([
