@@ -47,8 +47,8 @@ import logoPatudo from '@/../../assets/logoPatudo.svg';
                         </h1>
 
                         <p class="fs-4 text-secondary mb-4">
-                            Encontra o cuidador ideal para o teu animal, perto
-                            de ti.
+                            Encontra o cuidador ideal para o teu animal, <br>
+                            perto de ti.
                         </p>
 
                         <a
