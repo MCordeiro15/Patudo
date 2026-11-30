@@ -166,6 +166,9 @@ class ExportedDataSeeder extends Seeder
       'updated_at' => '2026-11-28 12:03:51',
     ),
   ),
+  'booking_status_history' => 
+  array (
+  ),
 );
         foreach (['user_notes', 'support_tickets', 'post_favourites', 'favourites', 'petsitter_availabilities'] as $table) {
             if (\Illuminate\Support\Facades\Schema::hasTable($table)) { \Illuminate\Support\Facades\DB::table($table)->delete(); }
