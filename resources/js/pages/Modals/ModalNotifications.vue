@@ -46,6 +46,7 @@ const typeLabels: Record<string, string> = {
     system: 'Sistema',
     message: 'Mensagem',
     new_help_ticket: 'Ticket de ajuda',
+    support_reply: 'Resposta do suporte',
     verification_approved: 'Candidatura aprovada',
     verification_rejected: 'Candidatura recusada',
     verification_info_requested: 'Pedido de informação',
@@ -56,6 +57,7 @@ const typeIcons: Record<string, string> = {
     system: '⚙️',
     message: '💬',
     new_help_ticket: '🆘',
+    support_reply: '💬',
     verification_approved: '✅',
     verification_rejected: '❌',
     verification_info_requested: '📝',
@@ -343,6 +345,13 @@ const timeAgo = (dateString: string) => {
                                     class="btn-patudo-solid-pill text-decoration-none"
                                 >
                                     Ver reserva
+                                </a>
+                                <a
+                                    v-if="selectedNotification.support_ticket_url"
+                                    :href="selectedNotification.support_ticket_url"
+                                    class="btn-patudo-solid-pill text-decoration-none"
+                                >
+                                    Ver conversa
                                 </a>
                                 <button
                                     type="button"

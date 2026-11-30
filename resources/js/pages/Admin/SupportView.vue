@@ -1,21 +1,24 @@
-<!-- Página do administrador para responder aos pedidos de ajuda (versão só front-end, dados falsos). -->
-<!-- Admin page to answer help requests (front-end only version, mock data). -->
+<!-- Página do administrador para responder aos pedidos de ajuda (dados de /api/admin/support-tickets). -->
+<!-- Admin page to answer help requests (data from /api/admin/support-tickets). -->
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronRight, Search, X } from '@lucide/vue';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import logoPatudo from '../../../../assets/logoPatudo.svg';
 
-type Status = 'open' | 'in_progress' | 'closed';
+type Status = 'open' | 'in_progress' | 'archived' | 'closed';
+type Tab = 'open' | 'archived' | 'closed';
 
 interface Message {
     fromAdmin: boolean;
     body: string;
     time: string;
+    authorName: string;
 }
 
 interface Ticket {
     id: number;
+    userId: number;
     subject: string; // texto curto na lista
     title: string; // título no detalhe
     userName: string;
@@ -25,100 +28,106 @@ interface Ticket {
     detailAgo: string; // "há 2 horas"
     status: Status;
     isNew: boolean;
+    claimantName: string | null;
     messages: Message[];
 }
 
-// ---------- DADOS FALSOS (substituir pela API quando o back-end existir) ----------
-const tickets = ref<Ticket[]>([
-    {
-        id: 87,
-        subject: 'Conta suspensa',
-        title: 'Pedido de revisão da suspensão',
-        userName: 'Nome do utilizador',
-        role: 'Cuidador',
-        suspended: true,
-        listAgo: 'há 2 h',
-        detailAgo: 'há 2 horas',
-        status: 'open',
-        isNew: true,
-        messages: [
-            { fromAdmin: false, body: 'Boa tarde, a minha conta foi suspensa mas\nacho que foi um engano. Podem rever?', time: '14:20' },
-            { fromAdmin: true, body: 'Olá! Vamos rever o caso e respondemos em 24 h.', time: '14:35' },
-        ],
-    },
-    {
-        id: 84,
-        subject: 'Erro ao fazer uma reserva',
-        title: 'Erro ao fazer uma reserva',
-        userName: 'Nome do utilizador',
-        role: 'Dono',
-        suspended: false,
-        listAgo: 'há 1 dia',
-        detailAgo: 'há 1 dia',
-        status: 'open',
-        isNew: false,
-        messages: [{ fromAdmin: false, body: 'Quando tento confirmar a reserva aparece uma mensagem de erro.', time: '10:05' }],
-    },
-    {
-        id: 79,
-        subject: 'Dúvida sobre verificação',
-        title: 'Dúvida sobre verificação',
-        userName: 'Nome do utilizador',
-        role: 'Cuidador',
-        suspended: false,
-        listAgo: 'há 2 dias',
-        detailAgo: 'há 2 dias',
-        status: 'open',
-        isNew: false,
-        messages: [{ fromAdmin: false, body: 'Que documentos preciso de enviar para ser verificado?', time: '09:12' }],
-    },
-    {
-        id: 75,
-        subject: 'Não consigo entrar',
-        title: 'Não consigo entrar na conta',
-        userName: 'Nome do utilizador',
-        role: 'Dono',
-        suspended: false,
-        listAgo: 'há 3 dias',
-        detailAgo: 'há 3 dias',
-        status: 'open',
-        isNew: false,
-        messages: [{ fromAdmin: false, body: 'Esqueci-me da palavra-passe e o email de recuperação não chega.', time: '18:40' }],
-    },
-    {
-        id: 72,
-        subject: 'Pagamento não recebido',
-        title: 'Pagamento não recebido',
-        userName: 'Nome do utilizador',
-        role: 'Cuidador',
-        suspended: false,
-        listAgo: 'há 4 dias',
-        detailAgo: 'há 4 dias',
-        status: 'in_progress',
-        isNew: false,
-        messages: [
-            { fromAdmin: false, body: 'Ainda não recebi o pagamento da última reserva.', time: '11:30' },
-            { fromAdmin: true, body: 'Estamos a verificar com a equipa financeira.', time: '12:10' },
-        ],
-    },
-    {
-        id: 60,
-        subject: 'Alterar email da conta',
-        title: 'Alterar email da conta',
-        userName: 'Nome do utilizador',
-        role: 'Dono',
-        suspended: false,
-        listAgo: 'há 1 semana',
-        detailAgo: 'há 1 semana',
-        status: 'closed',
-        isNew: false,
-        messages: [
-            { fromAdmin: false, body: 'Como posso mudar o email da minha conta?', time: '16:02' },
-            { fromAdmin: true, body: 'Já podes alterar em Definições. Dá-nos nota se precisares de mais ajuda.', time: '16:20' },
-        ],
-    },
-]);
-// ---------------------------------------------------------------------------------
+interface ApiUser {
+    id: number;
+    name: string;
+    type?: 'admin' | 'petsitter' | 'owner';
+    is_petsitter?: boolean;
+    account_status?: string;
+}
+
+interface ApiMessage {
+    body: string;
+    is_admin: boolean;
+    author: { id: number; name: string } | null;
+    created_at: string;
+}
+
+interface ApiTicket {
+    id: number;
+    user_id: number;
+    subject: string;
+    status: Status;
+    created_at: string;
+    creator?: ApiUser | null;
+    user?: ApiUser | null;
+    claimant?: { id: number; name: string } | null;
+    messages?: ApiMessage[];
+}
+
+// ---------- API ----------
+function getXsrf(): string {
+    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function apiFetch(url: string, options: RequestInit = {}) {
+    return fetch(url, {
+        credentials: 'same-origin',
+        ...options,
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-XSRF-TOKEN': getXsrf(),
+            ...options.headers,
+        },
+    });
+}
+
+// "há 2 h" (lista) e "há 2 horas" (detalhe)
+function ago(iso: string, long: boolean): string {
+    const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+    if (minutes < 1) return 'agora';
+    if (minutes < 60) return long ? `há ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}` : `há ${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return long ? `há ${hours} ${hours === 1 ? 'hora' : 'horas'}` : `há ${hours} h`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `há ${days} ${days === 1 ? 'dia' : 'dias'}`;
+    const weeks = Math.floor(days / 7);
+    return `há ${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`;
+}
+
+function roleLabel(user?: ApiUser | null): string {
+    if (!user) return '';
+    if (user.type === 'admin') return 'Administrador';
+    return user.type === 'petsitter' || user.is_petsitter ? 'Cuidador' : 'Dono';
+}
+
+function toTicket(t: ApiTicket): Ticket {
+    const user = t.user ?? t.creator ?? null;
+    return {
+        id: t.id,
+        userId: user?.id ?? t.user_id,
+        subject: t.subject,
+        title: t.subject,
+        userName: user?.name ?? 'Utilizador',
+        role: roleLabel(user),
+        suspended: user?.account_status === 'suspended',
+        listAgo: ago(t.created_at, false),
+        detailAgo: ago(t.created_at, true),
+        status: t.status,
+        isNew: t.status === 'open',
+        claimantName: t.claimant?.name ?? null,
+        messages: (t.messages ?? []).map((m) => ({
+            fromAdmin: m.is_admin,
+            body: m.body,
+            time: new Date(m.created_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+            authorName: m.author?.name ?? '',
+        })),
+    };
+}
+
+const tickets = ref<Ticket[]>([]);
+const detail = ref<Ticket | null>(null);
+const counts = ref<Record<Tab, number>>({ open: 0, archived: 0, closed: 0 });
+const loading = ref(false);
+const sending = ref(false);
+const error = ref('');
 
 const inertiaPage = usePage();
 
@@ -138,70 +147,182 @@ const adminAvatar = computed(
     () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
 );
 
-const tabs: { key: Status; label: string }[] = [
+const tabs: { key: Tab; label: string }[] = [
     { key: 'open', label: 'Abertos' },
-    { key: 'in_progress', label: 'Em curso' },
+    { key: 'archived', label: 'Arquivados' },
     { key: 'closed', label: 'Fechados' },
 ];
 
-const statusLabels: Record<Status, string> = { open: 'Aberto', in_progress: 'Em curso', closed: 'Fechado' };
+const statusLabels: Record<Status, string> = { open: 'Aberto', in_progress: 'Em curso', archived: 'Arquivado', closed: 'Fechado' };
 
-const tab = ref<Status>('open');
+const tab = ref<Tab>('open');
 const search = ref('');
-const selectedId = ref<number | null>(87);
+const selectedId = ref<number | null>(null);
 const reply = ref('');
 const messagesBox = ref<HTMLElement | null>(null);
 
-const openCount = computed(() => tickets.value.filter((t) => t.status === 'open').length);
+// os separadores e a pesquisa são feitos no servidor
+const filtered = computed(() => tickets.value);
 
-const filtered = computed(() => {
-    const term = search.value.trim().toLowerCase();
-    return tickets.value
-        .filter((t) => t.status === tab.value)
-        .filter((t) => !term || t.subject.toLowerCase().includes(term) || t.userName.toLowerCase().includes(term));
-});
+const selected = computed(() => (detail.value && detail.value.id === selectedId.value ? detail.value : null));
 
-const selected = computed(() => tickets.value.find((t) => t.id === selectedId.value) ?? null);
+// fechado ou arquivado não aceita mensagens
+const isLocked = computed(() => !selected.value || ['closed', 'archived'].includes(selected.value.status));
 
 const userSubtitle = (t: Ticket) => (t.suspended ? `${t.role} · Conta suspensa` : t.role);
 
-function setTab(key: Status) {
-    tab.value = key;
-    selectedId.value = filtered.value[0]?.id ?? null;
+// GET /api/admin/support-tickets (separador, pesquisa e contadores)
+// silent: atualização automática (sem "A carregar..." nem mensagem de erro)
+async function loadList(keepSelection = false, silent = false) {
+    if (!silent) {
+        loading.value = true;
+        error.value = '';
+    }
+    try {
+        const params = new URLSearchParams({ tab: tab.value, per_page: '50' });
+        if (search.value.trim()) params.set('search', search.value.trim());
+        const res = await apiFetch(`/api/admin/support-tickets?${params}`);
+        if (!res.ok) throw new Error();
+        const json = await res.json();
+        tickets.value = (json.data as ApiTicket[]).map(toTicket);
+        counts.value = json.counts;
+        if (!keepSelection || !tickets.value.some((t) => t.id === selectedId.value)) {
+            const first = tickets.value[0];
+            if (first) {
+                await select(first);
+            } else {
+                selectedId.value = null;
+                detail.value = null;
+            }
+        }
+    } catch {
+        if (!silent) error.value = 'Não foi possível carregar os pedidos.';
+    } finally {
+        if (!silent) loading.value = false;
+    }
 }
+
+// GET /api/admin/support-tickets/{id} (utilizador, responsável e conversa)
+async function loadDetail(id: number) {
+    const res = await apiFetch(`/api/admin/support-tickets/${id}`);
+    if (!res.ok) throw new Error();
+    detail.value = toTicket((await res.json()).data as ApiTicket);
+}
+
+function setTab(key: Tab) {
+    tab.value = key;
+    loadList();
+}
+
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+watch(search, () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadList(), 300);
+});
 
 async function scrollToEnd() {
     await nextTick();
     if (messagesBox.value) messagesBox.value.scrollTop = messagesBox.value.scrollHeight;
 }
 
-function select(t: Ticket) {
+async function select(t: Ticket) {
     selectedId.value = t.id;
+    reply.value = '';
+    try {
+        await loadDetail(t.id);
+    } catch {
+        error.value = 'Não foi possível abrir o pedido.';
+    }
     scrollToEnd();
 }
 
-function sendReply() {
+// ações sobre o pedido selecionado; depois recarrega o detalhe e a lista (os contadores mudam)
+async function ticketAction(url: string, body?: object): Promise<boolean> {
+    const t = selected.value;
+    if (!t) return false;
+    sending.value = true;
+    error.value = '';
+    try {
+        await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
+        const res = await apiFetch(url, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
+        if (!res.ok) {
+            const json = await res.json().catch(() => ({}));
+            throw new Error(json.message);
+        }
+        await loadDetail(t.id);
+        await loadList(true);
+        scrollToEnd();
+        return true;
+    } catch (e) {
+        error.value = (e as Error).message || 'Não foi possível concluir a ação.';
+        return false;
+    } finally {
+        sending.value = false;
+    }
+}
+
+// POST /api/support-tickets/{id}/messages (a primeira resposta passa o pedido a "Em curso", sem assumir)
+async function sendReply() {
     const t = selected.value;
     const body = reply.value.trim();
-    if (!t || !body || t.status === 'closed') return;
-
-    const time = new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
-    t.messages.push({ fromAdmin: true, body, time });
-    // Ao responder, o pedido passa a "Em curso" (só visual por agora).
-    if (t.status === 'open') t.status = 'in_progress';
-    t.isNew = false;
-    tab.value = t.status;
-    reply.value = '';
-    scrollToEnd();
+    if (!t || !body || isLocked.value) return;
+    if (await ticketAction(`/api/support-tickets/${t.id}/messages`, { body })) reply.value = '';
 }
 
+// POST /api/support-tickets/{id}/claim ("Assumir": fica como responsável)
+function claimTicket() {
+    if (selected.value) ticketAction(`/api/support-tickets/${selected.value.id}/claim`);
+}
+
+// POST /api/admin/support-tickets/{id}/archive
+function archiveTicket() {
+    if (selected.value) ticketAction(`/api/admin/support-tickets/${selected.value.id}/archive`);
+}
+
+// POST /api/support-tickets/{id}/close
 function closeTicket() {
-    const t = selected.value;
-    if (!t) return;
-    t.status = 'closed';
-    t.isNew = false;
-    tab.value = 'closed';
+    if (selected.value) ticketAction(`/api/support-tickets/${selected.value.id}/close`);
 }
+
+// Atualização automática: de 5 em 5 segundos (e ao voltar à aba) volta a pedir a lista e a conversa aberta,
+// sem recarregar a página nem mexer na resposta que está a ser escrita.
+const REFRESH_MS = 5000;
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
+let refreshing = false;
+
+async function refresh() {
+    if (document.visibilityState !== 'visible' || sending.value || loading.value || refreshing) return;
+    refreshing = true;
+    const openId = selectedId.value;
+    const before = detail.value?.messages.length ?? 0;
+    try {
+        await loadList(true, true);
+        // a lista pode ter mudado o pedido selecionado (ex.: outro admin arquivou-o)
+        if (openId !== null && selectedId.value === openId) {
+            await loadDetail(openId);
+            if ((detail.value?.messages.length ?? 0) > before) scrollToEnd();
+        }
+    } catch {
+        // falhas pontuais ficam para a próxima atualização
+    } finally {
+        refreshing = false;
+    }
+}
+
+function onVisibilityChange() {
+    if (document.visibilityState === 'visible') refresh();
+}
+
+onMounted(() => {
+    loadList();
+    refreshTimer = setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+});
+
+onBeforeUnmount(() => {
+    clearInterval(refreshTimer);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+});
 
 const logout = () => router.post('/logout');
 </script>
@@ -264,7 +385,7 @@ const logout = () => router.post('/logout');
                         :class="{ active: tab === t.key }"
                         @click="setTab(t.key)"
                     >
-                        {{ t.label }}<template v-if="t.key === 'open'"> ({{ openCount }})</template>
+                        {{ t.label }} ({{ counts[t.key] }})
                     </button>
                 </div>
                 <label class="search-field">
@@ -284,7 +405,9 @@ const logout = () => router.post('/logout');
 
             <div class="content">
                 <div class="list-col">
-                    <p v-if="filtered.length === 0" class="state">Não existem pedidos nesta lista.</p>
+                    <p v-if="error" class="state text-danger">{{ error }}</p>
+                    <p v-if="loading && filtered.length === 0" class="state">A carregar...</p>
+                    <p v-else-if="filtered.length === 0" class="state">Não existem pedidos nesta lista.</p>
                     <button
                         v-for="t in filtered"
                         :key="t.id"
@@ -309,7 +432,9 @@ const logout = () => router.post('/logout');
                                 <h2>{{ selected.title }}</h2>
                                 <small>Pedido #{{ String(selected.id).padStart(4, '0') }} · {{ selected.detailAgo }}</small>
                             </div>
-                            <span class="status-pill"><i class="dot"></i>{{ statusLabels[selected.status] }}</span>
+                            <span class="status-pill" :class="`status-pill--${selected.status}`">
+                                <i class="dot"></i>{{ statusLabels[selected.status] }}
+                            </span>
                         </div>
 
                         <div class="user-card">
@@ -317,14 +442,15 @@ const logout = () => router.post('/logout');
                             <div class="user-text">
                                 <strong>{{ selected.userName }}</strong>
                                 <small>{{ userSubtitle(selected) }}</small>
+                                <small>Responsável: {{ selected.claimantName ?? 'ninguém assumiu' }}</small>
                             </div>
-                            <button type="button" class="view-account">Ver conta ›</button>
+                            <Link :href="`/admin/users/${selected.userId}`" class="view-account">Ver conta ›</Link>
                         </div>
 
                         <div ref="messagesBox" class="messages">
                             <div v-for="(m, i) in selected.messages" :key="i" class="message-row" :class="{ mine: m.fromAdmin }">
                                 <div class="bubble" :class="{ mine: m.fromAdmin }">{{ m.body }}</div>
-                                <small class="meta">{{ m.fromAdmin ? 'Administração' : 'Utilizador' }} · {{ m.time }}</small>
+                                <small class="meta">{{ m.fromAdmin ? `Administração · ${m.authorName}` : 'Utilizador' }} · {{ m.time }}</small>
                             </div>
                         </div>
 
@@ -335,16 +461,30 @@ const logout = () => router.post('/logout');
                             class="reply-box"
                             rows="2"
                             placeholder="Escreve a tua resposta..."
-                            :disabled="selected.status === 'closed'"
+                            maxlength="2000"
+                            :disabled="isLocked"
                         ></textarea>
 
                         <div class="actions">
-                            <button type="button" class="btn-outline" :disabled="selected.status === 'closed'" @click="closeTicket">
+                            <button
+                                v-if="!selected.claimantName && !isLocked"
+                                type="button"
+                                class="btn-outline"
+                                :disabled="sending"
+                                @click="claimTicket"
+                            >
+                                Assumir
+                            </button>
+                            <button type="button" class="btn-outline" :disabled="isLocked || sending" @click="archiveTicket">
+                                Arquivar
+                            </button>
+                            <button type="button" class="btn-outline" :disabled="selected.status === 'closed' || sending" @click="closeTicket">
                                 Fechar pedido
                             </button>
                             <button
                                 type="button"
                                 class="btn-solid"
+                                :disabled="isLocked || sending || !reply.trim()"
                                 @click="sendReply"
                             >
                                 Responder
@@ -606,18 +746,37 @@ h1 {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    border: 1.5px solid #c2410c;
     border-radius: 999px;
     padding: 5px 20px;
     font-size: 0.72rem;
     font-weight: 700;
 }
 
+.status-pill--open {
+    border: 1.5px solid #15803d;
+    color: #15803d;
+}
+
+.status-pill--in_progress {
+    border: 1.5px solid #a16207;
+    color: #a16207;
+}
+
+.status-pill--archived {
+    border: 1.5px solid #6b7280;
+    color: #6b7280;
+}
+
+.status-pill--closed {
+    border: 1.5px solid #b91c1c;
+    color: #b91c1c;
+}
+
 .dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background-color: #c2410c;
+    background-color: currentColor;
 }
 
 .user-card {
@@ -647,12 +806,14 @@ h1 {
 }
 
 .view-account {
+    display: inline-block;
     background: none;
     border: 0;
     color: #c2410c;
     font-size: 0.65rem;
     font-weight: 700;
     text-decoration: underline;
+    cursor: pointer;
 }
 
 .messages {

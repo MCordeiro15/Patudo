@@ -15,7 +15,7 @@ if (typeof window !== 'undefined') {
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
         const response = await originalFetch(input, init);
 
-        if (response.status === 403 && window.location.pathname !== '/support') {
+        if (response.status === 403 && !window.location.pathname.startsWith('/support')) {
             const responseUrl = new URL(response.url, window.location.origin);
 
             if (responseUrl.pathname.startsWith('/api/')) {
@@ -58,6 +58,7 @@ void createInertiaApp({
             case name === 'Owner/BookingPage':
             case name === 'Payment/PaymentConfirmed':
             case name === 'Support':
+            case name === 'SupportTicket':
             case name.startsWith('Admin/'):
                 return null;
             case name.startsWith('settings/'):

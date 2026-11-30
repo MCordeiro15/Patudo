@@ -7,6 +7,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
 
 class SupportTicket extends Model
@@ -47,5 +48,15 @@ class SupportTicket extends Model
     public function reportedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reported_user_id');
+    }
+
+    /**
+     * Mensagens da conversa, por ordem cronológica.
+     *
+     * @return HasMany<SupportTicketMessage, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(SupportTicketMessage::class)->orderBy('created_at')->orderBy('id');
     }
 }
