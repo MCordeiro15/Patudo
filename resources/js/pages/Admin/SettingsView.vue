@@ -7,7 +7,7 @@ interface AdminSettingsProps {
     email?: string;
     notify_new_reports?: boolean;
     notify_new_verifications?: boolean;
-    weekly_summary?: boolean;
+    weeklySummaryEnabled?: boolean;
 }
 
 const props = defineProps<{
@@ -34,7 +34,7 @@ const initialState = {
     email: props.settings?.email ?? authUser.value?.email ?? 'admin@patudo.pt',
     notifyNewReports: props.settings?.notify_new_reports ?? true,
     notifyNewVerifications: props.settings?.notify_new_verifications ?? true,
-    weeklySummary: props.settings?.weekly_summary ?? false,
+    weeklySummary: props.settings?.weeklySummaryEnabled ?? false,
 };
 
 const form = reactive({ ...initialState });
@@ -65,7 +65,7 @@ function saveChanges() {
         {
             notify_new_reports: form.notifyNewReports,
             notify_new_verifications: form.notifyNewVerifications,
-            weekly_summary: form.weeklySummary,
+            weekly_summary_enabled: form.weeklySummary,
         },
         {
             preserveScroll: true,
