@@ -98,10 +98,15 @@ async function submitSupportRequest() {
     <main class="support-page patudo-page-shell">
         <div class="support-shell">
             <header class="support-header">
-                <div class="support-brand">
+                <!-- o logo leva à página inicial, como nas outras páginas; quem está suspenso só tem acesso ao suporte -->
+                <component
+                    :is="isSuspended ? 'div' : Link"
+                    class="support-brand"
+                    v-bind="isSuspended ? {} : { href: '/', 'aria-label': 'Patudo, página inicial' }"
+                >
                     <img :src="logoPatudo" alt="" width="42" height="42" />
                     <span>Patudo</span>
-                </div>
+                </component>
                 <div class="support-header-actions">
                     <span class="support-header-label">Ajuda e segurança</span>
                     <button v-if="isSuspended" class="btn btn-outline-danger d-inline-flex align-items-center gap-2" type="button" @click="logout">
@@ -238,6 +243,8 @@ async function submitSupportRequest() {
     font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: -0.04em;
+    color: inherit;
+    text-decoration: none;
 }
 
 .support-brand img {

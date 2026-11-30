@@ -193,10 +193,15 @@ onBeforeUnmount(() => {
     <main class="ticket-page patudo-page-shell">
         <div class="ticket-shell">
             <header class="ticket-header">
-                <div class="ticket-brand">
+                <!-- o logo leva à página inicial, como nas outras páginas; quem está suspenso só tem acesso ao suporte -->
+                <component
+                    :is="isSuspended ? 'div' : Link"
+                    class="ticket-brand"
+                    v-bind="isSuspended ? {} : { href: '/', 'aria-label': 'Patudo, página inicial' }"
+                >
                     <img :src="logoPatudo" alt="" width="42" height="42" />
                     <span>Patudo</span>
-                </div>
+                </component>
                 <div class="ticket-header-actions">
                     <span class="ticket-header-label">Ajuda e segurança</span>
                     <!-- quem está suspenso só tem acesso ao suporte: em vez de voltar, termina a sessão -->
@@ -326,6 +331,8 @@ onBeforeUnmount(() => {
     font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: -0.04em;
+    color: inherit;
+    text-decoration: none;
 }
 
 .ticket-brand img {
