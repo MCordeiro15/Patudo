@@ -49,6 +49,15 @@ class ExportedDataSeeder extends Seeder
   ),
   'user_notes' => 
   array (
+    0 => 
+    array (
+      'id' => 1,
+      'user_id' => 17,
+      'admin_id' => 7,
+      'note' => 'ok',
+      'created_at' => '2026-11-30 11:33:12',
+      'updated_at' => '2026-11-30 11:33:12',
+    ),
   ),
   'petsitter_applications' => 
   array (
