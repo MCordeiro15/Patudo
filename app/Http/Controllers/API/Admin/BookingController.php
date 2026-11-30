@@ -53,7 +53,10 @@ class BookingController extends Controller
             $q->where('status', $request->input('status'));
         });
 
+        // mais recentes primeiro; o id desempata reservas criadas no mesmo segundo (ex.: as do seeder),
+        // senão a ordem entre elas fica ao acaso e a paginação pode repetir ou saltar reservas
         $bookings = $query->latest()
+            ->orderByDesc('id')
             ->paginate($filters['per_page'] ?? 8)
             ->withQueryString();
 

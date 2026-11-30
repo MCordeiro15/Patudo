@@ -43,6 +43,17 @@ test('admin sees every booking, not only their own, in pages of eight', function
         ->assertJsonCount(8, 'data');
 });
 
+test('bookings created at the same moment are listed by number, newest first, without repeating across pages', function () {
+    $admin = User::factory()->admin()->create();
+    $this->freezeTime();
+    $ids = collect(range(1, 10))->map(fn () => makeAdminTestBooking()->id);
+
+    $firstPage = $this->actingAs($admin)->getJson('/api/admin/bookings')->json('data.*.id');
+    $secondPage = $this->actingAs($admin)->getJson('/api/admin/bookings?page=2')->json('data.*.id');
+
+    expect([...$firstPage, ...$secondPage])->toBe($ids->sortDesc()->values()->all());
+});
+
 test('admin can filter bookings by status', function () {
     $admin = User::factory()->admin()->create();
     makeAdminTestBooking('pending');
