@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { ChevronLeft, CircleCheck, CircleX, Clock } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
@@ -39,6 +39,17 @@ interface ParticipantUser {
 
 interface PetsitterUser extends ParticipantUser {
     rating?: number | null;
+    average_rating?: number | null;
+}
+
+// uma mudança de estado registada pela API (tabela booking_status_history)
+interface StatusChange {
+    id: number;
+    old_status: BookingStatus | null;
+    new_status: BookingStatus;
+    changed_by: number | null;
+    changed_by_name?: string | null;
+    created_at: string;
 }
 
 interface Review {
@@ -69,6 +80,7 @@ interface Booking {
     zone?: string | null;
     entrance_hour?: string | null;
     exit_hour?: string | null;
+    status_history?: StatusChange[];
 }
 
 interface TimelineStep {
@@ -100,13 +112,40 @@ function apiFetch(url: string, options: RequestInit = {}) {
     });
 }
 
+// contadores reais dos badges (partilhados pelo HandleInertiaRequests, só para admins)
+const inertiaPage = usePage();
+const adminCounts = computed(
+    () =>
+        (
+            inertiaPage.props as {
+                adminCounts?: {
+                    pending_petsitters?: number;
+                    open_reports?: number;
+                    open_support?: number;
+                };
+            }
+        ).adminCounts,
+);
+
 const navItems = computed(() => [
     { label: 'Utilizadores', href: '/admin/users' },
-    { label: 'Verificações', href: '/admin/petsitters/pending', badge: 5 },
+    {
+        label: 'Verificações',
+        href: '/admin/petsitters/pending',
+        badge: adminCounts.value?.pending_petsitters,
+    },
     { label: 'Reservas', href: '/admin/bookings', active: true },
     { label: 'Avaliações', href: '/admin/reviews' },
-    { label: 'Denúncias', href: '/admin/reports', badge: 3 },
-    { label: 'Suporte', href: '/admin/support', badge: 2 },
+    {
+        label: 'Denúncias',
+        href: '/admin/reports',
+        badge: adminCounts.value?.open_reports,
+    },
+    {
+        label: 'Suporte',
+        href: '/admin/support',
+        badge: adminCounts.value?.open_support,
+    },
     { label: 'Definições', href: '/admin/settings' },
 ]);
 
@@ -291,15 +330,45 @@ const primaryAnimalName = computed(() => {
 
 const sitterRatingText = computed(() => {
     const rating =
-        booking.value?.petsitter?.rating ?? booking.value?.review?.rating;
+        booking.value?.petsitter?.average_rating ??
+        booking.value?.petsitter?.rating ??
+        booking.value?.review?.rating;
     if (rating == null) return '5,0';
     return Number(rating).toFixed(1).replace('.', ',');
 });
+
+// texto de cada mudança de estado no histórico real
+const historyLabels: Record<BookingStatus, string> = {
+    pending: 'Pedido pendente',
+    approved: 'Aceite pelo cuidador',
+    rejected: 'Recusado pelo cuidador',
+    completed: 'Reserva concluída',
+    cancelled: 'Reserva cancelada',
+};
 
 const timelineSteps = computed<TimelineStep[]>(() => {
     const b = booking.value;
     if (!b) return [];
 
+    // com histórico gravado pela API: o pedido e cada mudança de estado, com quem a fez
+    if (b.status_history?.length) {
+        return [
+            {
+                label: 'Pedido criado',
+                dateText: formatDateWithTime(b.created_at),
+                completed: true,
+            },
+            ...b.status_history.map((change) => ({
+                label: change.changed_by_name
+                    ? `${historyLabels[change.new_status]} (${change.changed_by_name})`
+                    : historyLabels[change.new_status],
+                dateText: formatDateWithTime(change.created_at),
+                completed: true,
+            })),
+        ];
+    }
+
+    // reservas antigas, sem histórico: deduz os passos a partir do estado atual
     const createdAt = parseDate(b.created_at);
     const startDate = parseDate(b.start_date);
     const endDate = parseDate(b.end_date);
@@ -408,7 +477,7 @@ const load = async () => {
     loading.value = true;
     loadError.value = '';
     try {
-        const res = await apiFetch(`/api/bookings/${props.bookingId}`);
+        const res = await apiFetch(`/api/admin/bookings/${props.bookingId}`);
         if (!res.ok) throw new Error();
         const data = await res.json();
         booking.value = data.data ?? data;
@@ -422,16 +491,25 @@ const load = async () => {
 
 const cancelBooking = async () => {
     if (!booking.value || busy.value || !canCancel.value) return;
+    // cancelar não se pode desfazer, e o dono e o cuidador são avisados
+    if (
+        !window.confirm(
+            `Cancelar a reserva #${booking.value.id}? O dono e o cuidador vão ser notificados.`,
+        )
+    ) {
+        return;
+    }
     busy.value = true;
     actionError.value = '';
     try {
-        const res = await apiFetch(`/api/bookings/${booking.value.id}/status`, {
-            method: 'PATCH',
-            body: JSON.stringify({ status: 'cancelled' }),
-        });
+        // POST /api/admin/bookings/{id}/cancel (a rota do dono só deixa o próprio dono cancelar)
+        const res = await apiFetch(
+            `/api/admin/bookings/${booking.value.id}/cancel`,
+            { method: 'POST' },
+        );
         if (res.ok) {
-            const data = await res.json();
-            booking.value = data.data ?? data;
+            // a resposta só traz a mensagem: volta a carregar a reserva com o estado e o histórico novos
+            await load();
         } else {
             const body = await res.json().catch(() => null);
             actionError.value =

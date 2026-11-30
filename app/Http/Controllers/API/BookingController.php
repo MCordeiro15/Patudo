@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Animal;
 use App\Models\Booking;
+use App\Models\BookingStatusHistory;
 use App\Models\Notification;
 use App\Models\Petsitter;
 use App\Models\PetsitterService;
@@ -326,7 +327,7 @@ class BookingController extends Controller
         Gate::authorize('view', $booking);
 
         // user e petsitter.user: nome, localidade e foto de cada um (detalhe da reserva e Pagamento Confirmado)
-        return new BookingResource($booking->load('animals', 'service', 'review', 'user', 'petsitter.user'));
+        return new BookingResource($booking->load('animals', 'service', 'review', 'user', 'petsitter.user', 'statusHistory.changedBy'));
     }
 
     // PATCH /api/bookings/{booking}/status
@@ -345,6 +346,9 @@ class BookingController extends Controller
 
         // que papel tem quem faz o pedido nesta reserva?
         $who = $request->user()->id === $booking->petsitter_id ? 'petsitter' : 'owner';
+
+        $oldStatus = $booking->status;
+        $changedBy = $request->user()->id;
 
         // quem pode fazer esta mudança? (null se a mudança nem existe no mapa)
         $allowed = self::TRANSITIONS[$booking->status][$data['status']] ?? null;
@@ -366,8 +370,15 @@ class BookingController extends Controller
             ], 403);
         }
 
-        DB::transaction(function () use ($booking, $data, $who) {
+        DB::transaction(function () use ($booking, $data, $who, $oldStatus, $changedBy) {
             $booking->update(['status' => $data['status']]);
+
+            BookingStatusHistory::create([
+                'booking_id' => $booking->id,
+                'old_status' => $oldStatus,
+                'new_status' => $data['status'],
+                'changed_by' => $changedBy,
+            ]);
 
             $messages = [
                 'approved' => 'A reserva foi aceite.',

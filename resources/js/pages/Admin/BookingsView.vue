@@ -203,6 +203,16 @@ const mapApiToAdmin = (api: ApiBooking): AdminBooking => {
     };
 };
 
+// estado que cada aba pede à API do admin (null = todas)
+const statusByFilter: Record<FilterTab, BookingStatus | null> = {
+    Todas: null,
+    Pendentes: 'pending',
+    Aceites: 'approved',
+    Concluídas: 'completed',
+    Canceladas: 'cancelled',
+};
+
+// GET /api/admin/bookings: todas as reservas (não só as do admin), com filtro, pesquisa e paginação no servidor
 const loadBookings = async () => {
     loading.value = true;
     try {
@@ -210,15 +220,18 @@ const loadBookings = async () => {
         params.set('page', String(currentPage.value));
         params.set('per_page', String(pageSize));
 
-        if (selectedFilter.value === 'Pendentes') {
-            params.set('pending', '1');
-        } else if (selectedFilter.value !== 'Todas') {
-            params.set('pending', '0');
+        const status = statusByFilter[selectedFilter.value];
+        if (status) {
+            params.set('status', status);
         }
 
-        const res = await apiFetch(`/api/bookings?${params.toString()}`);
+        const search = searchQuery.value.trim();
+        if (search) {
+            params.set('search', search);
+        }
+
+        const res = await apiFetch(`/api/admin/bookings?${params.toString()}`);
         const text = await res.text();
-        console.log('[BookingsView] API response:', res.status, text);
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
@@ -247,6 +260,19 @@ watch(
     },
     { deep: true },
 );
+
+// a pesquisa vai ao servidor (procura em todas as reservas), à espera que se pare de escrever
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+watch(searchQuery, () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        if (currentPage.value !== 1) {
+            currentPage.value = 1; // o watch acima recarrega
+        } else {
+            void loadBookings();
+        }
+    }, 300);
+});
 
 onMounted(() => {
     void loadPendingVerifications();
