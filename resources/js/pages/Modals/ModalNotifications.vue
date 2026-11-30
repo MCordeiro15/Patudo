@@ -346,6 +346,13 @@ const timeAgo = (dateString: string) => {
                                 >
                                     Ver reserva
                                 </a>
+                                <a
+                                    v-if="selectedNotification.support_ticket_url"
+                                    :href="selectedNotification.support_ticket_url"
+                                    class="btn-patudo-solid-pill text-decoration-none"
+                                >
+                                    Ver conversa
+                                </a>
                                 <button
                                     type="button"
                                     class="btn-patudo-solid-pill"

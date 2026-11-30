@@ -9,6 +9,8 @@ export interface NotificationItem {
     booking_id: number | null;
     booking_start_date: string | null;
     booking_url: string | null;
+    support_ticket_id?: number | null;
+    support_ticket_url?: string | null;
     type: string;
     message: string;
     read: boolean;

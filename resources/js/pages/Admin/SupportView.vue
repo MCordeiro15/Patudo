@@ -3,7 +3,7 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronRight, Search } from '@lucide/vue';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import logoPatudo from '../../../../assets/logoPatudo.svg';
 
 type Status = 'open' | 'in_progress' | 'archived' | 'closed';
@@ -166,9 +166,12 @@ const isLocked = computed(() => !selected.value || ['closed', 'archived'].includ
 const userSubtitle = (t: Ticket) => (t.suspended ? `${t.role} · Conta suspensa` : t.role);
 
 // GET /api/admin/support-tickets (separador, pesquisa e contadores)
-async function loadList(keepSelection = false) {
-    loading.value = true;
-    error.value = '';
+// silent: atualização automática (sem "A carregar..." nem mensagem de erro)
+async function loadList(keepSelection = false, silent = false) {
+    if (!silent) {
+        loading.value = true;
+        error.value = '';
+    }
     try {
         const params = new URLSearchParams({ tab: tab.value, per_page: '50' });
         if (search.value.trim()) params.set('search', search.value.trim());
@@ -187,9 +190,9 @@ async function loadList(keepSelection = false) {
             }
         }
     } catch {
-        error.value = 'Não foi possível carregar os pedidos.';
+        if (!silent) error.value = 'Não foi possível carregar os pedidos.';
     } finally {
-        loading.value = false;
+        if (!silent) loading.value = false;
     }
 }
 
@@ -275,7 +278,45 @@ function closeTicket() {
     if (selected.value) ticketAction(`/api/support-tickets/${selected.value.id}/close`);
 }
 
-onMounted(() => loadList());
+// Atualização automática: de 5 em 5 segundos (e ao voltar à aba) volta a pedir a lista e a conversa aberta,
+// sem recarregar a página nem mexer na resposta que está a ser escrita.
+const REFRESH_MS = 5000;
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
+let refreshing = false;
+
+async function refresh() {
+    if (document.visibilityState !== 'visible' || sending.value || loading.value || refreshing) return;
+    refreshing = true;
+    const openId = selectedId.value;
+    const before = detail.value?.messages.length ?? 0;
+    try {
+        await loadList(true, true);
+        // a lista pode ter mudado o pedido selecionado (ex.: outro admin arquivou-o)
+        if (openId !== null && selectedId.value === openId) {
+            await loadDetail(openId);
+            if ((detail.value?.messages.length ?? 0) > before) scrollToEnd();
+        }
+    } catch {
+        // falhas pontuais ficam para a próxima atualização
+    } finally {
+        refreshing = false;
+    }
+}
+
+function onVisibilityChange() {
+    if (document.visibilityState === 'visible') refresh();
+}
+
+onMounted(() => {
+    loadList();
+    refreshTimer = setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+});
+
+onBeforeUnmount(() => {
+    clearInterval(refreshTimer);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+});
 
 const logout = () => router.post('/logout');
 </script>

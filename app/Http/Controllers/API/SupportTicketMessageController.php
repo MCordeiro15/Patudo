@@ -32,7 +32,20 @@ class SupportTicketMessageController extends Controller
             return $blocked;
         }
 
-        return response()->json(['data' => self::conversation($request, $ticket)]);
+        $ticket->loadMissing('claimant');
+
+        return response()->json([
+            'data' => self::conversation($request, $ticket),
+            // cabeçalho da página da conversa (assunto, estado e responsável)
+            'ticket' => [
+                'id' => $ticket->id,
+                'subject' => $ticket->subject,
+                'type' => $ticket->type,
+                'status' => $ticket->status,
+                'created_at' => $ticket->created_at,
+                'claimant' => $ticket->claimant ? ['id' => $ticket->claimant->id, 'name' => $ticket->claimant->name] : null,
+            ],
+        ]);
     }
 
     /**
@@ -72,6 +85,7 @@ class SupportTicketMessageController extends Controller
                 if ($ticket->user_id !== $user->id) {
                     Notification::create([
                         'user_id' => $ticket->user_id,
+                        'support_ticket_id' => $ticket->id,
                         'type' => 'support_reply',
                         'message' => "A administração respondeu ao seu pedido de suporte: {$ticket->subject}",
                     ]);

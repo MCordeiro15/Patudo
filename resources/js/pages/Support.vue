@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { CalendarDays, LifeBuoy, LogOut, ShieldAlert } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
@@ -21,6 +21,8 @@ const description = ref('');
 const feedback = ref('');
 const feedbackKind = ref<'success' | 'error' | ''>('');
 const isSubmitting = ref(false);
+// pedido acabado de criar: o utilizador pode abrir a conversa dele
+const createdTicketId = ref<number | null>(null);
 
 const isSuspended = computed(() => props.suspension?.status === 'suspended');
 const formattedSuspensionEnd = computed(() => {
@@ -48,6 +50,7 @@ function getXsrfToken(): string {
 async function submitSupportRequest() {
     feedback.value = '';
     feedbackKind.value = '';
+    createdTicketId.value = null;
     isSubmitting.value = true;
 
     try {
@@ -79,6 +82,7 @@ async function submitSupportRequest() {
         description.value = '';
         feedback.value = 'Pedido enviado. A equipa de suporte irá responder assim que possível.';
         feedbackKind.value = 'success';
+        createdTicketId.value = result.data?.id ?? null;
     } catch {
         feedback.value = 'Não foi possível contactar o suporte. Tente novamente.';
         feedbackKind.value = 'error';
@@ -188,6 +192,9 @@ async function submitSupportRequest() {
                             aria-live="polite"
                         >
                             {{ feedback }}
+                            <Link v-if="createdTicketId" :href="`/support/tickets/${createdTicketId}`" class="support-feedback-link">
+                                Ver conversa
+                            </Link>
                         </p>
 
                         <button class="btn btn-primary support-submit" type="submit" :disabled="isSubmitting">
@@ -428,6 +435,12 @@ async function submitSupportRequest() {
 .support-feedback--success {
     background: #edf5ed;
     color: #315a35;
+}
+
+.support-feedback-link {
+    margin-left: 6px;
+    color: inherit;
+    font-weight: 700;
 }
 
 .support-feedback--error {

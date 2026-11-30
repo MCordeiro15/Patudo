@@ -241,3 +241,66 @@ test('closed and archived tickets do not accept messages', function (string $sta
 
     expect(SupportTicketMessage::count())->toBe(0);
 })->with(['closed', 'archived']);
+
+// ---------- Página da conversa do utilizador ----------
+
+test('conversation response includes the ticket header with status and claimant', function () {
+    $admin = User::factory()->admin()->create(['name' => 'Admin Ana']);
+    $owner = User::factory()->create();
+    $ticket = makeSupportTicket(['user_id' => $owner->id, 'claimed_by' => $admin->id, 'status' => 'in_progress']);
+
+    $this->actingAs($owner)->getJson("/api/support-tickets/{$ticket->id}/messages")
+        ->assertOk()
+        ->assertJsonPath('ticket.id', $ticket->id)
+        ->assertJsonPath('ticket.subject', 'Não consigo entrar')
+        ->assertJsonPath('ticket.status', 'in_progress')
+        ->assertJsonPath('ticket.claimant.name', 'Admin Ana');
+});
+
+test('the admin reply notification links to the ticket conversation', function () {
+    $admin = User::factory()->admin()->create();
+    $owner = User::factory()->create();
+    $ticket = makeSupportTicket(['user_id' => $owner->id]);
+
+    $this->actingAs($admin)->postJson("/api/support-tickets/{$ticket->id}/messages", ['body' => 'Olá'])->assertCreated();
+
+    $this->assertDatabaseHas('notifications', [
+        'user_id' => $owner->id,
+        'type' => 'support_reply',
+        'support_ticket_id' => $ticket->id,
+    ]);
+
+    $this->actingAs($owner)->getJson('/api/notifications')
+        ->assertOk()
+        ->assertJsonFragment([
+            'support_ticket_id' => $ticket->id,
+            'support_ticket_url' => "/support/tickets/{$ticket->id}",
+        ]);
+});
+
+test('the ticket conversation page opens for the owner, also when suspended', function () {
+    $owner = User::factory()->create();
+    $ticket = makeSupportTicket(['user_id' => $owner->id]);
+
+    $this->actingAs($owner)->get("/support/tickets/{$ticket->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('SupportTicket')
+            ->where('ticketId', $ticket->id)
+            ->where('isSuspended', false));
+
+    $owner->update(['account_status' => 'suspended', 'suspended_until' => now()->addWeek()]);
+
+    $this->actingAs($owner->fresh())->get("/support/tickets/{$ticket->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('SupportTicket')
+            ->where('isSuspended', true)
+            ->whereNot('suspendedUntil', null));
+});
+
+test('the ticket conversation page requires a session', function () {
+    $ticket = makeSupportTicket();
+
+    $this->get("/support/tickets/{$ticket->id}")->assertRedirect('/login');
+});

@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $user_id
  * @property int|null $booking_id
+ * @property int|null $support_ticket_id
  * @property string $type
  * @property string $message
  * @property Carbon|null $read_at
@@ -36,6 +37,7 @@ class Notification extends Model
     protected $fillable = [
         'user_id',
         'booking_id',
+        'support_ticket_id',
         'type',
         'message',
         'read_at',
