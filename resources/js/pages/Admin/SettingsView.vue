@@ -30,6 +30,12 @@ const authUser = computed(
     () => (inertiaPage.props as { auth?: { user?: { email?: string } } }).auth?.user,
 );
 
+const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
+const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
+const adminAvatar = computed(
+    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
+);
+
 const initialState = {
     email: props.settings?.email ?? authUser.value?.email ?? 'admin@patudo.pt',
     notifyNewReports: props.settings?.notify_new_reports ?? true,
@@ -152,8 +158,14 @@ const logout = () => router.post('/logout');
                     </div>
 
                     <div class="d-flex align-items-center gap-3 fw-bold" style="font-size: 0.85rem; color: var(--patudo-castanhoDark);">
-                        <span>Administrador</span>
-                        <div class="admin-avatar"></div>
+                        <span>{{ adminName }}</span>
+                        <img
+                            v-if="adminAvatar"
+                            :src="adminAvatar"
+                            :alt="adminName"
+                            class="admin-avatar"
+                        />
+                        <span v-else class="admin-avatar" aria-hidden="true"></span>
                     </div>
                 </header>
 
@@ -334,6 +346,7 @@ const logout = () => router.post('/logout');
     background-color: var(--patudo-bege);
     border: 1.5px solid var(--patudo-castanhoDark);
     flex-shrink: 0;
+    object-fit: cover;
 }
 
 .patudo-switch-input {
@@ -357,23 +370,4 @@ const logout = () => router.post('/logout');
     border-color: var(--patudo-terracota);
 }
 
-@media (max-width: 767px) {
-    .patudo-navbar {
-        position: static;
-        width: auto;
-        min-width: 0;
-        height: auto;
-        border-right: 0;
-        border-bottom: 1px solid var(--patudo-laranjaVivo);
-    }
-
-    .patudo-navbar .navbar-nav {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-
-    .patudo-navbar .navbar-footer {
-        display: none;
-    }
-}
 </style>

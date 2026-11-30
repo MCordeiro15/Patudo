@@ -1,8 +1,8 @@
 <!-- Página do administrador para verificar (aprovar/recusar) candidaturas de petsitters. -->
 <!-- Admin page to verify (approve/reject) petsitter applications. -->
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
-import { ChevronRight, CircleCheck, CircleX, Clock, FileText, Search } from '@lucide/vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { ChevronRight, CircleCheck, CircleX, Clock, FileText, Search, X } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import logoPatudo from '../../../../assets/logoPatudo.svg';
 import ModalRejectVerification from '@/pages/Modals/ModalRejectVerification.vue';
@@ -42,18 +42,24 @@ function apiFetch(url: string, options: RequestInit = {}) {
     });
 }
 
-// Itens da sidebar sem página ainda: ficam em mock (sem ligação).
-const menu = [
-    { label: 'Painel' },
-    { label: 'Utilizadores' },
-    { label: 'Verificações', active: true },
-    { label: 'Reservas' },
-    { label: 'Avaliações' },
-    { label: 'Denúncias', badge: 3 },
-    { label: 'Suporte', badge: 2 },
-    { label: 'Relatórios' },
-    { label: 'Definições' },
-];
+const inertiaPage = usePage();
+const isCurrentPage = (href: string) => inertiaPage.url.startsWith(href);
+
+const menu = computed(() => [
+    { label: 'Utilizadores', href: '/admin/users' },
+    { label: 'Verificações', href: '/admin/petsitters/pending', badge: inertiaPage.props.adminCounts?.pending_petsitters },
+    { label: 'Reservas', href: '/admin/bookings' },
+    { label: 'Avaliações', href: '/admin/reviews' },
+    { label: 'Denúncias', href: '/admin/reports', badge: inertiaPage.props.adminCounts?.open_reports },
+    { label: 'Suporte', href: '/admin/support', badge: inertiaPage.props.adminCounts?.open_support },
+    { label: 'Definições', href: '/admin/settings' },
+]);
+
+const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
+const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
+const adminAvatar = computed(
+    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
+);
 
 const tabs: { key: Status; label: string }[] = [
     { key: 'pending', label: 'Pendentes' },
@@ -216,34 +222,51 @@ onMounted(() => {
 <template>
     <Head title="Verificações" />
 
-    <div class="admin-shell">
-        <aside class="admin-sidebar">
-            <div>
-                <div class="brand">
-                    <img :src="logoPatudo" alt="Patudo" width="34" height="34" />
-                    <span>Patudo</span>
-                </div>
-                <p class="menu-label">ADMINISTRAÇÃO</p>
-                <nav class="menu">
-                    <div v-for="item in menu" :key="item.label" class="menu-item" :class="{ active: item.active }">
-                        <span>{{ item.label }}</span>
-                        <span v-if="item.active" class="menu-badge">{{ pendingCount }}</span>
-                        <span v-else-if="item.badge" class="menu-badge">{{ item.badge }}</span>
-                    </div>
-                </nav>
+    <div class="patudo-page-shell patudo-admin-shell">
+        <aside class="patudo-navbar" aria-label="Menu de administração">
+            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
+                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
+                <span>Patudo</span>
+            </Link>
+
+            <div class="navbar-section-title">Administração</div>
+
+            <nav class="navbar-nav">
+                <Link
+                    v-for="item in menu"
+                    :key="item.href"
+                    :href="item.href"
+                    class="navbar-link"
+                    :class="{ active: isCurrentPage(item.href) }"
+                    :aria-current="isCurrentPage(item.href) ? 'page' : undefined"
+                >
+                    <span>{{ item.label }}</span>
+                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
+                </Link>
+            </nav>
+
+            <div class="navbar-footer">
+                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="logout">
+                    Terminar sessão
+                </button>
             </div>
-            <button type="button" class="logout" @click="logout">Terminar sessão</button>
         </aside>
 
-        <main class="admin-main">
+        <main class="admin-main patudo-content">
             <header class="main-header">
                 <div>
                     <h1>Verificações</h1>
                     <p class="subtitle">{{ subtitle }}</p>
                 </div>
                 <div class="admin-user">
-                    <span>Administrador</span>
-                    <div class="avatar avatar-md"></div>
+                    <span>{{ adminName }}</span>
+                    <img
+                        v-if="adminAvatar"
+                        :src="adminAvatar"
+                        :alt="adminName"
+                        class="avatar avatar-md"
+                    />
+                    <div v-else class="avatar avatar-md"></div>
                 </div>
             </header>
 
@@ -260,9 +283,18 @@ onMounted(() => {
                         {{ t.label }}<template v-if="t.key === 'pending'"> ({{ pendingCount }})</template>
                     </button>
                 </div>
-                <label class="search">
-                    <Search :size="20" />
-                    <input v-model="search" type="text" placeholder="Pesquisar cuidador" />
+                <label class="search-field">
+                    <Search :size="18" />
+                    <input v-model="search" type="search" placeholder="Pesquisar cuidador" />
+                    <button
+                        v-if="search"
+                        type="button"
+                        class="icon-button"
+                        aria-label="Limpar pesquisa"
+                        @click="search = ''"
+                    >
+                        <X :size="15" />
+                    </button>
                 </label>
             </div>
 
@@ -460,17 +492,6 @@ onMounted(() => {
     justify-content: center;
 }
 
-.logout {
-    background: none;
-    border: 0;
-    border-top: 1px solid #f3c9a8;
-    padding: 18px 14px 0;
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-align: left;
-    color: inherit;
-}
-
 .admin-main {
     flex: 1;
     min-width: 0;
@@ -554,23 +575,57 @@ h1 {
     color: #fff;
 }
 
-.search {
+.search-field {
     display: flex;
+    flex: 1 1 238px;
+    max-width: 314px;
     align-items: center;
-    gap: 8px;
-    border: 1.5px solid #2e1d14;
-    background-color: #fff;
-    border-radius: 999px;
-    padding: 6px 16px;
-    width: 206px;
+    gap: 10px;
+    height: 39px;
+    padding: 0 17px;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 849px;
+    background: var(--patudo-branco, #fffaf3);
+    color: var(--patudo-castanhoDark, #2e1d14);
 }
 
-.search input {
+.search-field input {
+    width: 100%;
     border: 0;
     outline: 0;
     background: transparent;
-    font-size: 0.75rem;
-    width: 100%;
+    color: inherit;
+    font-size: 0.807rem;
+}
+
+.search-field input::placeholder {
+    color: var(--patudo-castanhoMid, #7a6657);
+    opacity: 0.8;
+}
+
+.search-field input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.search-field:focus-within {
+    box-shadow: 0 0 0 3px rgb(194 65 12 / 22%);
+}
+
+.icon-button {
+    display: inline-flex;
+    width: 31px;
+    height: 31px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--patudo-castanhoMid, #7a6657);
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: rgb(254 215 170 / 55%);
 }
 
 .content {

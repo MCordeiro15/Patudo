@@ -49,6 +49,12 @@ interface ApiError {
 const props = defineProps<{ userId: number }>();
 const page = usePage();
 
+const adminUser = computed(() => page.props.auth?.user ?? null);
+const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
+const adminAvatar = computed(
+    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
+);
+
 const user = ref<AdminUser | null>(null);
 const notes = ref<UserNote[]>([]);
 const loading = ref(true);
@@ -250,36 +256,48 @@ onUnmounted(() => { requestId++; });
 <template>
     <Head :title="user ? `Utilizador · ${user.name}` : 'Detalhe do utilizador'" />
 
-    <div class="admin-shell patudo-page-shell">
-        <aside class="admin-sidebar">
-            <div>
-                <Link href="/admin/users" class="brand">
-                    <img :src="logoPatudo" alt="Patudo" width="34" height="34" />
-                    <span>Patudo</span>
+    <div class="admin-shell patudo-page-shell patudo-admin-shell">
+        <aside class="patudo-navbar" aria-label="Menu de administração">
+            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
+                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
+                <span>Patudo</span>
+            </Link>
+
+            <div class="navbar-section-title">Administração</div>
+
+            <nav class="navbar-nav">
+                <Link
+                    v-for="item in navigation"
+                    :key="item.href"
+                    :href="item.href"
+                    class="navbar-link"
+                    :class="{ active: isCurrentPage(item.href) }"
+                    :aria-current="isCurrentPage(item.href) ? 'page' : undefined"
+                >
+                    <span>{{ item.label }}</span>
+                    <span v-if="badgeCount(item.badge) > 0" class="navbar-badge">{{ badgeCount(item.badge) }}</span>
                 </Link>
-                <p class="menu-label">ADMINISTRAÇÃO</p>
-                <nav class="menu" aria-label="Navegação de administração">
-                    <Link
-                        v-for="item in navigation"
-                        :key="item.label"
-                        :href="item.href"
-                        class="menu-item"
-                        :class="{ active: isCurrentPage(item.href) }"
-                    >
-                        <span>{{ item.label }}</span>
-                        <span v-if="badgeCount(item.badge) > 0" class="menu-badge">{{ badgeCount(item.badge) }}</span>
-                    </Link>
-                </nav>
+            </nav>
+
+            <div class="navbar-footer">
+                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="router.post('/logout')">
+                    Terminar sessão
+                </button>
             </div>
-            <button type="button" class="logout" @click="router.post('/logout')">Terminar sessão</button>
         </aside>
 
-        <main class="admin-main">
+        <main class="admin-main patudo-content">
             <header class="top-bar">
                 <Link href="/admin/users" class="back-link"><ChevronLeft :size="18" /> Voltar a Utilizadores</Link>
                 <div class="admin-chip">
-                    <span>Administrador</span>
-                    <span class="admin-avatar" aria-hidden="true"></span>
+                    <span>{{ adminName }}</span>
+                    <img
+                        v-if="adminAvatar"
+                        :src="adminAvatar"
+                        :alt="adminName"
+                        class="admin-avatar"
+                    />
+                    <span v-else class="admin-avatar" aria-hidden="true"></span>
                 </div>
             </header>
 
@@ -296,7 +314,7 @@ onUnmounted(() => { requestId++; });
                         <h1>{{ user.name }}</h1>
                         <p class="profile-email">{{ user.email }}</p>
                         <div class="profile-pills">
-                            <span class="type-pill">{{ typeLabels[user.type] }}</span>
+                            <span class="type-pill" :class="`type-${user.type}`">{{ typeLabels[user.type] }}</span>
                             <span class="status-pill" :class="`status-${user.account_status}`">
                                 <component :is="statusIcons[user.account_status]" :size="15" :stroke-width="2.5" />
                                 {{ statusLabels[user.account_status] }}
@@ -305,7 +323,7 @@ onUnmounted(() => { requestId++; });
                     </div>
                     <div class="profile-actions">
                         <button type="button" class="btn btn-primary" @click="openAction('warning')">Enviar aviso</button>
-                        <button type="button" class="btn btn-outline-danger-secondary" :disabled="user.account_status === 'banned'" @click="openAction('suspend')">Suspender conta</button>
+                        <button type="button" class="btn btn-primary" :disabled="user.account_status === 'banned'" @click="openAction('suspend')">Suspender conta</button>
                         <button type="button" class="btn btn-outline-danger" :disabled="user.account_status === 'banned'" @click="openAction('ban')">Banir conta</button>
                     </div>
                 </section>
@@ -363,7 +381,7 @@ onUnmounted(() => { requestId++; });
                                 <div class="note-field">
                                     <textarea
                                         v-model="noteDraft"
-                                        class="form-control"
+                                        class="notice-card.selected"
                                         rows="2"
                                         maxlength="5000"
                                         placeholder="Escrever nova nota…"
@@ -496,18 +514,6 @@ onUnmounted(() => { requestId++; });
     font-size: 0.65rem;
 }
 
-.logout {
-    padding: 19px 19px 0;
-    border: 0;
-    border-top: 2px solid var(--line);
-    background: transparent;
-    color: inherit;
-    font-size: 0.82rem;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-}
-
 /* Conteúdo */
 .admin-main {
     flex: 1;
@@ -554,6 +560,7 @@ onUnmounted(() => { requestId++; });
     border: 1.5px solid var(--patudo-castanhoDark, #2e1d14);
     border-radius: 50%;
     background: #f9d7ae;
+    object-fit: cover;
 }
 
 .card {
@@ -646,6 +653,24 @@ onUnmounted(() => { requestId++; });
     background: #fffaf3;
 }
 
+.type-owner {
+    border-color: #eab308;
+    background: #facc15;
+    color: var(--patudo-castanhoDark, #2e1d14);
+}
+
+.type-petsitter {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+}
+
+.type-admin {
+    border-color: var(--patudo-castanhoDark, #2e1d14);
+    background: var(--patudo-castanhoDark, #2e1d14);
+    color: #fff;
+}
+
 .status-active {
     border-color: var(--patudo-verde, #4f6f52);
     background: var(--patudo-verde, #4f6f52);
@@ -681,6 +706,11 @@ onUnmounted(() => { requestId++; });
     margin-top: 14px;
     padding: 14px 24px;
     font-size: 0.82rem;
+}
+
+.notice-card.selected {
+    background: var(--patudo-terracota);
+    color: #fff;
 }
 
 .notice-card p {

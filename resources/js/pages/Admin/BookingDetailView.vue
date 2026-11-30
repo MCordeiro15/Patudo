@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronLeft, CircleCheck, CircleX, Clock } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
@@ -125,6 +125,12 @@ const adminCounts = computed(
                 };
             }
         ).adminCounts,
+);
+
+const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
+const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
+const adminAvatar = computed(
+    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
 );
 
 const navItems = computed(() => [
@@ -542,31 +548,28 @@ onMounted(() => {
 
     <div class="patudo-page-shell patudo-admin-shell">
         <aside class="patudo-navbar" aria-label="Menu de administração">
-            <a
-                class="navbar-brand fw-bold fs-4 d-flex align-items-center gap-2"
+            <Link
+                class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2"
                 href="/"
             >
-                <img :src="logoPatudo" alt="Patudo" width="36" height="36" />
+                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
                 <span>Patudo</span>
-            </a>
+            </Link>
 
             <div class="navbar-section-title">Administração</div>
 
             <nav class="navbar-nav">
-                <a
+                <Link
                     v-for="item in navItems"
-                    :key="item.label"
+                    :key="item.href"
                     :href="item.href"
                     class="navbar-link"
                     :class="{ active: item.active }"
+                    :aria-current="item.active ? 'page' : undefined"
                 >
                     <span>{{ item.label }}</span>
-                    <span
-                        v-if="item.badge !== undefined && item.badge !== null"
-                        class="navbar-badge"
-                        >{{ item.badge }}</span
-                    >
-                </a>
+                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
+                </Link>
             </nav>
 
             <div class="navbar-footer">
@@ -593,8 +596,14 @@ onMounted(() => {
                 </button>
 
                 <div class="d-flex align-items-center gap-2 ms-auto">
-                    <span class="fw-semibold small">Administrador</span>
-                    <span class="admin-avatar"></span>
+                    <span class="fw-semibold small">{{ adminName }}</span>
+                    <img
+                        v-if="adminAvatar"
+                        :src="adminAvatar"
+                        :alt="adminName"
+                        class="admin-avatar"
+                    />
+                    <span v-else class="admin-avatar" aria-hidden="true"></span>
                 </div>
             </div>
 
@@ -887,6 +896,7 @@ onMounted(() => {
     background-color: var(--patudo-bege);
     border: 1px solid var(--patudo-castanhoDark);
     flex-shrink: 0;
+    object-fit: cover;
 }
 
 .person-avatar {
