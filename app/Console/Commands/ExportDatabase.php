@@ -50,6 +50,7 @@ class ExportDatabase extends Command
             'support_ticket_messages',
             'user_notes',
             'petsitter_applications',
+            'booking_status_history',
         ];
         $additionalTablesArray = [];
         foreach ($additionalTables as $table) {

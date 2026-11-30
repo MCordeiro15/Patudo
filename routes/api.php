@@ -19,6 +19,7 @@ use App\Http\Controllers\API\ReviewController;
 use App\Http\Controllers\API\SupportTicketMessageController;
 use App\Http\Controllers\API\SupportTicketsController;
 use App\Http\Controllers\API\UserController;
+use App\Http\Controllers\API\Admin\BookingController as AdminBookingController;
 use App\Http\Middleware\EnsureAccountActive;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -176,6 +177,10 @@ Route::middleware(['auth:sanctum', 'can:admin', EnsureAccountActive::class])->pr
     Route::post('/users/{user}/ban', [AdminUserController::class, 'ban'])->name('users.ban');
     Route::post('/users/{user}/warning', [AdminUserController::class, 'sendWarning'])->name('users.warning');
     Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
+    // Reservas: listagem, detalhe e cancelamento
+    Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
+    Route::post('/bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
 
     // Avaliações: lista com filtros e pesquisa, publicar e remover
     Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');

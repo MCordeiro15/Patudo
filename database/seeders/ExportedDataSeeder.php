@@ -52,6 +52,15 @@ class ExportedDataSeeder extends Seeder
   ),
   'user_notes' => 
   array (
+    0 => 
+    array (
+      'id' => 1,
+      'user_id' => 17,
+      'admin_id' => 7,
+      'note' => 'ok',
+      'created_at' => '2026-11-30 11:33:12',
+      'updated_at' => '2026-11-30 11:33:12',
+    ),
   ),
   'petsitter_applications' => 
   array (
@@ -159,6 +168,9 @@ class ExportedDataSeeder extends Seeder
       'created_at' => '2026-11-28 12:03:51',
       'updated_at' => '2026-11-28 12:03:51',
     ),
+  ),
+  'booking_status_history' => 
+  array (
   ),
 );
         foreach (['user_notes', 'support_tickets', 'post_favourites', 'favourites', 'petsitter_availabilities'] as $table) {

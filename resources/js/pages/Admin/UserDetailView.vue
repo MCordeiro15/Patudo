@@ -305,8 +305,8 @@ onUnmounted(() => { requestId++; });
                     </div>
                     <div class="profile-actions">
                         <button type="button" class="btn btn-primary" @click="openAction('warning')">Enviar aviso</button>
-                        <button type="button" class="btn btn-primary" :disabled="user.account_status === 'banned'" @click="openAction('suspend')">Suspender conta</button>
-                        <button type="button" class="btn btn-primary" :disabled="user.account_status === 'banned'" @click="openAction('ban')">Banir conta</button>
+                        <button type="button" class="btn btn-outline-danger-secondary" :disabled="user.account_status === 'banned'" @click="openAction('suspend')">Suspender conta</button>
+                        <button type="button" class="btn btn-outline-danger" :disabled="user.account_status === 'banned'" @click="openAction('ban')">Banir conta</button>
                     </div>
                 </section>
 
