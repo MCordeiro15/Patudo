@@ -47,6 +47,7 @@ class ExportDatabase extends Command
             'favourites',
             'post_favourites',
             'support_tickets',
+            'support_ticket_messages',
             'user_notes',
             'petsitter_applications',
             'booking_status_history',
@@ -174,14 +175,7 @@ class ExportDatabase extends Command
         $content .= "            AnimalBooking::forceCreate(\$abCreateData);\n";
         $content .= "        }\n\n";
 
-        $content .= "        // Export Notifications (" . count($notificationsArray) . " notifications)\n";
-        $content .= "        if (\\Illuminate\\Support\\Facades\\Schema::hasTable('notifications')) {\n";
-        $content .= "            \$notificationColumns = array_flip(\\Illuminate\\Support\\Facades\\Schema::getColumnListing('notifications'));\n";
-        $content .= "            \$notifications = " . var_export($notificationsArray, true) . ";\n";
-        $content .= "            foreach (\$notifications as \$notificationData) {\n";
-        $content .= "                Notification::forceCreate(array_intersect_key(\$notificationData, \$notificationColumns));\n";
-        $content .= "            }\n";
-        $content .= "        }\n";
+        // as tabelas extra entram antes das notificações: uma notificação pode apontar para um ticket de suporte
         $content .= "        foreach (\$additionalTables as \$table => \$rows) {\n";
         $content .= "            if (!\\Illuminate\\Support\\Facades\\Schema::hasTable(\$table)) { continue; }\n";
         $content .= "            \$tableColumns = array_flip(\\Illuminate\\Support\\Facades\\Schema::getColumnListing(\$table));\n";
@@ -191,6 +185,14 @@ class ExportDatabase extends Command
         $content .= "                \\Illuminate\\Support\\Facades\\DB::table(\$table)->insert(\$row);\n";
         $content .= "            }\n";
         $content .= "        }\n\n";
+        $content .= "        // Export Notifications (" . count($notificationsArray) . " notifications)\n";
+        $content .= "        if (\\Illuminate\\Support\\Facades\\Schema::hasTable('notifications')) {\n";
+        $content .= "            \$notificationColumns = array_flip(\\Illuminate\\Support\\Facades\\Schema::getColumnListing('notifications'));\n";
+        $content .= "            \$notifications = " . var_export($notificationsArray, true) . ";\n";
+        $content .= "            foreach (\$notifications as \$notificationData) {\n";
+        $content .= "                Notification::forceCreate(array_intersect_key(\$notificationData, \$notificationColumns));\n";
+        $content .= "            }\n";
+        $content .= "        }\n";
 
         $content .= "        \Illuminate\Support\Facades\Event::dispatch(null);\n";
         $content .= "    }\n";

@@ -46,6 +46,85 @@ class ExportedDataSeeder extends Seeder
   ),
   'support_tickets' => 
   array (
+    0 => 
+    array (
+      'id' => 1,
+      'user_id' => 14,
+      'claimed_by' => 7,
+      'reported_user_id' => NULL,
+      'subject' => 'Estou a testar olá',
+      'description' => 'helllooooo',
+      'type' => 'help',
+      'status' => 'closed',
+      'created_at' => '2026-11-30 12:34:41',
+      'updated_at' => '2026-11-30 12:43:14',
+    ),
+  ),
+  'support_ticket_messages' => 
+  array (
+    0 => 
+    array (
+      'id' => 1,
+      'support_ticket_id' => 1,
+      'user_id' => 7,
+      'body' => 'o que queres?',
+      'created_at' => '2026-11-30 12:35:22',
+      'updated_at' => '2026-11-30 12:35:22',
+    ),
+    1 => 
+    array (
+      'id' => 2,
+      'support_ticket_id' => 1,
+      'user_id' => 14,
+      'body' => 'o que foi manel',
+      'created_at' => '2026-11-30 12:35:32',
+      'updated_at' => '2026-11-30 12:35:32',
+    ),
+    2 => 
+    array (
+      'id' => 3,
+      'support_ticket_id' => 1,
+      'user_id' => 7,
+      'body' => 'sou admin vou te banir tás a ouvir',
+      'created_at' => '2026-11-30 12:37:05',
+      'updated_at' => '2026-11-30 12:37:05',
+    ),
+    3 => 
+    array (
+      'id' => 4,
+      'support_ticket_id' => 1,
+      'user_id' => 14,
+      'body' => 'desculpa',
+      'created_at' => '2026-11-30 12:37:41',
+      'updated_at' => '2026-11-30 12:37:41',
+    ),
+    4 => 
+    array (
+      'id' => 5,
+      'support_ticket_id' => 1,
+      'user_id' => 7,
+      'body' => 'é bom que estejas a pedir desculpa manel',
+      'created_at' => '2026-11-30 12:42:56',
+      'updated_at' => '2026-11-30 12:42:56',
+    ),
+    5 => 
+    array (
+      'id' => 6,
+      'support_ticket_id' => 1,
+      'user_id' => 14,
+      'body' => 'porquê',
+      'created_at' => '2026-11-30 12:43:02',
+      'updated_at' => '2026-11-30 12:43:02',
+    ),
+    6 => 
+    array (
+      'id' => 7,
+      'support_ticket_id' => 1,
+      'user_id' => 7,
+      'body' => 'porque és tótó',
+      'created_at' => '2026-11-30 12:43:12',
+      'updated_at' => '2026-11-30 12:43:12',
+    ),
   ),
   'user_notes' => 
   array (
@@ -57,6 +136,15 @@ class ExportedDataSeeder extends Seeder
       'note' => 'ok',
       'created_at' => '2026-11-30 11:33:12',
       'updated_at' => '2026-11-30 11:33:12',
+    ),
+    1 => 
+    array (
+      'id' => 2,
+      'user_id' => 17,
+      'admin_id' => 7,
+      'note' => 'ggtju',
+      'created_at' => '2026-11-30 15:35:26',
+      'updated_at' => '2026-11-30 15:35:26',
     ),
   ),
   'petsitter_applications' => 
@@ -1677,7 +1765,17 @@ class ExportedDataSeeder extends Seeder
             AnimalBooking::forceCreate($abCreateData);
         }
 
-        // Export Notifications (13 notifications)
+        foreach ($additionalTables as $table => $rows) {
+            if (!\Illuminate\Support\Facades\Schema::hasTable($table)) { continue; }
+            $tableColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing($table));
+            foreach ($rows as $row) {
+                $row = array_intersect_key($row, $tableColumns);
+                foreach ($row as $column => $value) { if (is_array($value)) { $row[$column] = json_encode($value); } }
+                \Illuminate\Support\Facades\DB::table($table)->insert($row);
+            }
+        }
+
+        // Export Notifications (18 notifications)
         if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
             $notificationColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('notifications'));
             $notifications = array (
@@ -1691,6 +1789,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 10:25:23',
     'updated_at' => '2026-11-27 10:25:23',
     'booking_id' => 20,
+    'support_ticket_id' => NULL,
   ),
   1 => 
   array (
@@ -1702,6 +1801,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 10:32:26',
     'updated_at' => '2026-11-27 10:32:26',
     'booking_id' => 19,
+    'support_ticket_id' => NULL,
   ),
   2 => 
   array (
@@ -1713,6 +1813,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 10:32:28',
     'updated_at' => '2026-11-27 10:32:28',
     'booking_id' => 18,
+    'support_ticket_id' => NULL,
   ),
   3 => 
   array (
@@ -1724,6 +1825,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 10:32:29',
     'updated_at' => '2026-11-27 10:32:29',
     'booking_id' => 13,
+    'support_ticket_id' => NULL,
   ),
   4 => 
   array (
@@ -1735,6 +1837,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 10:32:30',
     'updated_at' => '2026-11-27 10:32:30',
     'booking_id' => 12,
+    'support_ticket_id' => NULL,
   ),
   5 => 
   array (
@@ -1746,6 +1849,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 10:46:27',
     'updated_at' => '2026-11-27 10:46:27',
     'booking_id' => 21,
+    'support_ticket_id' => NULL,
   ),
   6 => 
   array (
@@ -1757,6 +1861,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 10:48:25',
     'updated_at' => '2026-11-27 10:48:25',
     'booking_id' => 21,
+    'support_ticket_id' => NULL,
   ),
   7 => 
   array (
@@ -1768,6 +1873,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 10:53:00',
     'updated_at' => '2026-11-27 10:53:00',
     'booking_id' => 22,
+    'support_ticket_id' => NULL,
   ),
   8 => 
   array (
@@ -1779,6 +1885,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 10:54:53',
     'updated_at' => '2026-11-27 16:56:55',
     'booking_id' => 22,
+    'support_ticket_id' => NULL,
   ),
   9 => 
   array (
@@ -1790,6 +1897,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 16:25:59',
     'updated_at' => '2026-11-27 16:25:59',
     'booking_id' => 23,
+    'support_ticket_id' => NULL,
   ),
   10 => 
   array (
@@ -1801,6 +1909,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-27 17:39:51',
     'updated_at' => '2026-11-27 17:39:51',
     'booking_id' => 23,
+    'support_ticket_id' => NULL,
   ),
   11 => 
   array (
@@ -1812,6 +1921,7 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-28 11:09:12',
     'updated_at' => '2026-11-28 11:09:21',
     'booking_id' => 22,
+    'support_ticket_id' => NULL,
   ),
   12 => 
   array (
@@ -1823,22 +1933,73 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-11-28 12:39:22',
     'updated_at' => '2026-11-28 12:39:22',
     'booking_id' => 21,
+    'support_ticket_id' => NULL,
+  ),
+  13 => 
+  array (
+    'id' => 14,
+    'user_id' => 7,
+    'type' => 'new_help_ticket',
+    'message' => 'Foi criado um novo ticket de ajuda: Estou a testar olá',
+    'read_at' => '2026-11-30 12:35:11',
+    'created_at' => '2026-11-30 12:34:41',
+    'updated_at' => '2026-11-30 12:35:11',
+    'booking_id' => NULL,
+    'support_ticket_id' => NULL,
+  ),
+  14 => 
+  array (
+    'id' => 15,
+    'user_id' => 14,
+    'type' => 'support_reply',
+    'message' => 'A administração respondeu ao seu pedido de suporte: Estou a testar olá',
+    'read_at' => NULL,
+    'created_at' => '2026-11-30 12:35:22',
+    'updated_at' => '2026-11-30 12:35:22',
+    'booking_id' => NULL,
+    'support_ticket_id' => 1,
+  ),
+  15 => 
+  array (
+    'id' => 16,
+    'user_id' => 14,
+    'type' => 'support_reply',
+    'message' => 'A administração respondeu ao seu pedido de suporte: Estou a testar olá',
+    'read_at' => NULL,
+    'created_at' => '2026-11-30 12:37:05',
+    'updated_at' => '2026-11-30 12:37:05',
+    'booking_id' => NULL,
+    'support_ticket_id' => 1,
+  ),
+  16 => 
+  array (
+    'id' => 17,
+    'user_id' => 14,
+    'type' => 'support_reply',
+    'message' => 'A administração respondeu ao seu pedido de suporte: Estou a testar olá',
+    'read_at' => '2026-11-30 12:47:11',
+    'created_at' => '2026-11-30 12:42:56',
+    'updated_at' => '2026-11-30 12:47:11',
+    'booking_id' => NULL,
+    'support_ticket_id' => 1,
+  ),
+  17 => 
+  array (
+    'id' => 18,
+    'user_id' => 14,
+    'type' => 'support_reply',
+    'message' => 'A administração respondeu ao seu pedido de suporte: Estou a testar olá',
+    'read_at' => '2026-11-30 12:46:58',
+    'created_at' => '2026-11-30 12:43:12',
+    'updated_at' => '2026-11-30 12:46:58',
+    'booking_id' => NULL,
+    'support_ticket_id' => 1,
   ),
 );
             foreach ($notifications as $notificationData) {
                 Notification::forceCreate(array_intersect_key($notificationData, $notificationColumns));
             }
         }
-        foreach ($additionalTables as $table => $rows) {
-            if (!\Illuminate\Support\Facades\Schema::hasTable($table)) { continue; }
-            $tableColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing($table));
-            foreach ($rows as $row) {
-                $row = array_intersect_key($row, $tableColumns);
-                foreach ($row as $column => $value) { if (is_array($value)) { $row[$column] = json_encode($value); } }
-                \Illuminate\Support\Facades\DB::table($table)->insert($row);
-            }
-        }
-
         \Illuminate\Support\Facades\Event::dispatch(null);
     }
 }

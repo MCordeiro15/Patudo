@@ -59,6 +59,17 @@ Route::get('/support', function () {
 
     return Inertia::render('Support', ['suspension' => $suspension]);
 })->middleware('auth')->name('support');
+// Conversa de um pedido de suporte (dono do pedido). Fica debaixo de /support para quem está suspenso também
+// poder entrar; os dados vêm de /api/support-tickets/{id}/messages, que verifica se é o dono ou um admin.
+Route::get('/support/tickets/{ticket}', function (string $ticket) {
+    $user = auth()->user();
+
+    return Inertia::render('SupportTicket', [
+        'ticketId' => (int) $ticket,
+        'suspendedUntil' => $user->account_status === 'suspended' ? $user->suspended_until?->toIso8601String() : null,
+        'isSuspended' => $user->account_status === 'suspended',
+    ]);
+})->middleware('auth')->whereNumber('ticket')->name('support.tickets.show');
 Route::post('/logout', LogoutController::class)->middleware('auth')->name('logout');
 Route::inertia('/petsitters', 'Petsitter/SearchPetsitter')->middleware('auth')->name('petsitters.search');
 Route::inertia('/find-petsitter', 'Petsitter/PublicSearchPetsitter')->name('petsitters.public');

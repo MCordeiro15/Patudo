@@ -30,11 +30,11 @@ interface PaginationMeta {
 // `badge` é a chave em `adminCounts` (props partilhadas do Inertia). O número só aparece se for maior que 0.
 const navigation: { label: string; href: string; badge?: string }[] = [
     { label: 'Utilizadores', href: '/admin/users' },
-    { label: 'Verificações', href: '/admin/petsitters/pending', badge: 'verifications' },
+    { label: 'Verificações', href: '/admin/petsitters/pending', badge: 'pending_petsitters' },
     { label: 'Reservas', href: '/admin/bookings' },
     { label: 'Avaliações', href: '/admin/reviews' },
-    { label: 'Denúncias', href: '/admin/reports', badge: 'reports' },
-    { label: 'Suporte', href: '/admin/support', badge: 'support' },
+    { label: 'Denúncias', href: '/admin/reports', badge: 'open_reports' },
+    { label: 'Suporte', href: '/admin/support', badge: 'open_support' },
     { label: 'Definições', href: '/admin/settings' },
 ];
 
@@ -84,6 +84,12 @@ const page = usePage();
 const isActive = (href: string) => page.url.startsWith(href);
 const counts = computed(() => (page.props.adminCounts ?? {}) as Record<string, number>);
 const badgeCount = (key?: string) => (key ? (counts.value[key] ?? 0) : 0);
+
+const adminUser = computed(() => page.props.auth?.user ?? null);
+const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
+const adminAvatar = computed(
+    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
+);
 
 const users = ref<AdminUser[]>([]);
 const meta = ref<PaginationMeta>({ current_page: 1, last_page: 1, per_page: 8, total: 0, from: null, to: null });
@@ -153,30 +159,48 @@ onUnmounted(() => clearTimeout(searchTimer));
 <template>
     <Head title="Utilizadores" />
 
-    <div class="admin-shell patudo-page-shell">
-        <aside class="admin-sidebar">
-            <div>
-                <Link href="/admin/users" class="brand">
-                    <img :src="logoPatudo" alt="" width="40" height="40" />
-                    <span>Patudo</span>
+    <div class="admin-shell patudo-page-shell patudo-admin-shell">
+        <aside class="patudo-navbar" aria-label="Menu de administração">
+            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
+                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
+                <span>Patudo</span>
+            </Link>
+
+            <div class="navbar-section-title">Administração</div>
+
+            <nav class="navbar-nav">
+                <Link
+                    v-for="item in navigation"
+                    :key="item.href"
+                    :href="item.href"
+                    class="navbar-link"
+                    :class="{ active: isActive(item.href) }"
+                    :aria-current="isActive(item.href) ? 'page' : undefined"
+                >
+                    <span>{{ item.label }}</span>
+                    <span v-if="badgeCount(item.badge) > 0" class="navbar-badge">{{ badgeCount(item.badge) }}</span>
                 </Link>
-                <p class="menu-label">ADMINISTRAÇÃO</p>
-                <nav class="menu" aria-label="Navegação de administração">
-                    <Link v-for="item in navigation" :key="item.label" :href="item.href" class="menu-item" :class="{ active: isActive(item.href) }">
-                        <span>{{ item.label }}</span>
-                        <span v-if="badgeCount(item.badge) > 0" class="menu-badge">{{ badgeCount(item.badge) }}</span>
-                    </Link>
-                </nav>
+            </nav>
+
+            <div class="navbar-footer">
+                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="router.post('/logout')">
+                    Terminar sessão
+                </button>
             </div>
-            <button type="button" class="logout" @click="router.post('/logout')">Terminar sessão</button>
         </aside>
 
-        <main class="admin-main">
+        <main class="admin-main patudo-content">
             <header class="main-header">
                 <h1>Utilizadores</h1>
                 <div class="admin-chip">
-                    <span>Administrador</span>
-                    <span class="admin-avatar" aria-hidden="true"></span>
+                    <span>{{ adminName }}</span>
+                    <img
+                        v-if="adminAvatar"
+                        :src="adminAvatar"
+                        :alt="adminName"
+                        class="admin-avatar"
+                    />
+                    <span v-else class="admin-avatar" aria-hidden="true"></span>
                 </div>
             </header>
 
@@ -370,18 +394,6 @@ onUnmounted(() => clearTimeout(searchTimer));
     color: #fff;
 }
 
-.logout {
-    border: 0;
-    border-top: 2px solid var(--line);
-    background: transparent;
-    padding: 19px 19px 0;
-    color: inherit;
-    font-size: 0.807rem;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-}
-
 /* Cabeçalho e filtros */
 .admin-main {
     flex: 1;
@@ -418,6 +430,7 @@ onUnmounted(() => clearTimeout(searchTimer));
     border: 1.5px solid var(--patudo-castanhoDark, #2e1d14);
     border-radius: 50%;
     background: var(--avatar-bg);
+    object-fit: cover;
 }
 
 .toolbar {

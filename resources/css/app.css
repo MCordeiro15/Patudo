@@ -315,6 +315,26 @@ textarea,
     justify-content: flex-start;
 }
 
+@media (max-width: 767px) {
+    .patudo-navbar {
+        position: static;
+        width: auto;
+        min-width: 0;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--patudo-laranjaVivo);
+    }
+
+    .patudo-navbar .navbar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .patudo-navbar .navbar-footer {
+        display: none;
+    }
+}
+
 .card {
     background-color: #ffffff;
     border: 1px solid var(--patudo-terracota);

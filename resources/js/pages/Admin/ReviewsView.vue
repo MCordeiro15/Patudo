@@ -62,6 +62,12 @@ const menu = computed(() => [
     { label: 'Definições', href: '/admin/settings' },
 ]);
 
+const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
+const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
+const adminAvatar = computed(
+    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
+);
+
 const logout = () => {
     router.post('/logout');
 };
@@ -241,25 +247,37 @@ onBeforeUnmount(() => {
                 <h1 class="fw-bold mb-1">Avaliações</h1>
 
                 <div class="d-flex align-items-center gap-2">
-                    <span class="fw-semibold small">Administrador</span>
-                    <span class="admin-avatar"></span>
+                    <span class="fw-semibold small">{{ adminName }}</span>
+                    <img
+                        v-if="adminAvatar"
+                        :src="adminAvatar"
+                        :alt="adminName"
+                        class="admin-avatar"
+                    />
+                    <span v-else class="admin-avatar" aria-hidden="true"></span>
                 </div>
             </header>
 
             <!-- Pesquisa e filtros -->
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-                <div class="search-wrapper">
-                    <span class="search-icon" aria-hidden="true">
-                        <Search :size="18" :stroke-width="2.2" />
-                    </span>
+                <label class="search-field">
+                    <Search :size="18" />
                     <input
                         v-model="search"
                         type="search"
-                        class="form-control reviews-search"
                         placeholder="Pesquisar avaliação ou utilizador"
                         aria-label="Pesquisar avaliação ou utilizador"
                     />
-                </div>
+                    <button
+                        v-if="search"
+                        type="button"
+                        class="icon-button"
+                        aria-label="Limpar pesquisa"
+                        @click="search = ''"
+                    >
+                        <X :size="15" />
+                    </button>
+                </label>
 
                 <div class="d-flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
                     <button
@@ -417,102 +435,6 @@ onBeforeUnmount(() => {
         radial-gradient(circle at 100% 100%, rgba(249, 115, 22, 0.25) 0%, transparent 35%);
 }
 
-.patudo-navbar {
-    width: 200px;
-    min-width: 200px;
-    height: 100vh;
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background-color: #ffffff;
-    border-right: 1px solid var(--patudo-laranjaVivo);
-    display: flex;
-    flex-direction: column;
-    padding: 1rem;
-}
-
-.patudo-navbar .navbar-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem;
-    margin-bottom: 1.5rem;
-    text-decoration: none;
-    color: var(--patudo-castanhoDark);
-}
-
-.patudo-navbar .navbar-brand img {
-    width: 36px;
-    height: 36px;
-    object-fit: contain;
-}
-
-.patudo-navbar .navbar-section-title {
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    color: var(--patudo-castanhoMid);
-    font-weight: 600;
-    padding: 0 0.5rem;
-    margin-bottom: 0.75rem;
-}
-
-.patudo-navbar .navbar-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-}
-
-.patudo-navbar .navbar-link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.65rem 1rem;
-    border-radius: 25px;
-    color: var(--patudo-castanhoDark);
-    text-decoration: none;
-    font-size: 0.85rem;
-    font-weight: 600;
-    transition:
-        background-color 0.2s ease,
-        color 0.2s ease;
-}
-
-.patudo-navbar .navbar-link:hover {
-    background-color: rgba(194, 65, 12, 0.08);
-    color: var(--patudo-terracota);
-}
-
-.patudo-navbar .navbar-link.active,
-.patudo-navbar .navbar-link.active:hover {
-    background-color: var(--patudo-castanhoDark);
-    color: #ffffff;
-}
-
-.patudo-navbar .navbar-badge {
-    background-color: var(--patudo-terracota);
-    color: #ffffff;
-    font-size: 0.7rem;
-    font-weight: 700;
-    min-width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    padding: 0 0.4rem;
-}
-
-.patudo-navbar .navbar-footer {
-    margin-top: auto;
-    padding-top: 1rem;
-    border-top: 1px solid var(--patudo-laranjaVivo);
-}
-
-.patudo-navbar .navbar-link.logout {
-    justify-content: flex-start;
-}
-
 /* ---------- Conteúdo ---------- */
 .patudo-content {
     flex: 1;
@@ -530,44 +452,60 @@ onBeforeUnmount(() => {
     border-radius: 50%;
     background-color: var(--patudo-bege);
     border: 1px solid rgba(var(--bs-primary-rgb), 0.55);
+    object-fit: cover;
 }
 
-.search-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 290px;
-}
-
-.search-icon {
-    position: absolute;
-    left: 0.85rem;
-    top: 50%;
-    transform: translateY(-50%);
+.search-field {
     display: flex;
-    color: var(--patudo-castanhoMid);
-    pointer-events: none;
+    flex: 1 1 238px;
+    max-width: 314px;
+    align-items: center;
+    gap: 10px;
+    height: 39px;
+    padding: 0 17px;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 849px;
+    background: var(--patudo-branco, #fffaf3);
+    color: var(--patudo-castanhoDark, #2e1d14);
 }
 
-.reviews-search {
-    height: 34px;
-    padding: 0 1rem 0 2.5rem;
-    border: 2px solid var(--patudo-terracota);
-    border-radius: 999px;
-    background-color: #fffaf3;
-    box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.12);
-    color: var(--patudo-castanhoDark);
-    font-size: 0.78rem;
+.search-field input {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 0.807rem;
 }
 
-.reviews-search::placeholder {
-    color: var(--patudo-castanhoMid);
+.search-field input::placeholder {
+    color: var(--patudo-castanhoMid, #7a6657);
     opacity: 0.8;
 }
 
-.reviews-search:focus {
-    border-color: var(--patudo-terracota);
-    background-color: #fffaf3;
-    box-shadow: 0 0 0 4px rgba(var(--bs-primary-rgb), 0.22);
+.search-field input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.search-field:focus-within {
+    box-shadow: 0 0 0 3px rgb(194 65 12 / 22%);
+}
+
+.icon-button {
+    display: inline-flex;
+    width: 31px;
+    height: 31px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--patudo-castanhoMid, #7a6657);
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: rgb(254 215 170 / 55%);
 }
 
 /*
@@ -785,24 +723,6 @@ onBeforeUnmount(() => {
 @media (max-width: 767px) {
     .patudo-admin-shell {
         flex-direction: column;
-    }
-
-    .patudo-navbar {
-        position: static;
-        width: auto;
-        min-width: 0;
-        height: auto;
-        border-right: 0;
-        border-bottom: 1px solid var(--patudo-laranjaVivo);
-    }
-
-    .patudo-navbar .navbar-nav {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-
-    .patudo-navbar .navbar-footer {
-        display: none;
     }
 }
 </style>

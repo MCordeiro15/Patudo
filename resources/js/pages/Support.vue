@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { CalendarDays, LifeBuoy, LogOut, ShieldAlert } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
@@ -21,6 +21,8 @@ const description = ref('');
 const feedback = ref('');
 const feedbackKind = ref<'success' | 'error' | ''>('');
 const isSubmitting = ref(false);
+// pedido acabado de criar: o utilizador pode abrir a conversa dele
+const createdTicketId = ref<number | null>(null);
 
 const isSuspended = computed(() => props.suspension?.status === 'suspended');
 const formattedSuspensionEnd = computed(() => {
@@ -48,6 +50,7 @@ function getXsrfToken(): string {
 async function submitSupportRequest() {
     feedback.value = '';
     feedbackKind.value = '';
+    createdTicketId.value = null;
     isSubmitting.value = true;
 
     try {
@@ -79,6 +82,7 @@ async function submitSupportRequest() {
         description.value = '';
         feedback.value = 'Pedido enviado. A equipa de suporte irá responder assim que possível.';
         feedbackKind.value = 'success';
+        createdTicketId.value = result.data?.id ?? null;
     } catch {
         feedback.value = 'Não foi possível contactar o suporte. Tente novamente.';
         feedbackKind.value = 'error';
@@ -94,10 +98,15 @@ async function submitSupportRequest() {
     <main class="support-page patudo-page-shell">
         <div class="support-shell">
             <header class="support-header">
-                <div class="support-brand">
+                <!-- o logo leva à página inicial, como nas outras páginas; quem está suspenso só tem acesso ao suporte -->
+                <component
+                    :is="isSuspended ? 'div' : Link"
+                    class="support-brand"
+                    v-bind="isSuspended ? {} : { href: '/', 'aria-label': 'Patudo, página inicial' }"
+                >
                     <img :src="logoPatudo" alt="" width="42" height="42" />
                     <span>Patudo</span>
-                </div>
+                </component>
                 <div class="support-header-actions">
                     <span class="support-header-label">Ajuda e segurança</span>
                     <button v-if="isSuspended" class="btn btn-outline-danger d-inline-flex align-items-center gap-2" type="button" @click="logout">
@@ -188,6 +197,9 @@ async function submitSupportRequest() {
                             aria-live="polite"
                         >
                             {{ feedback }}
+                            <Link v-if="createdTicketId" :href="`/support/tickets/${createdTicketId}`" class="support-feedback-link">
+                                Ver conversa
+                            </Link>
                         </p>
 
                         <button class="btn btn-primary support-submit" type="submit" :disabled="isSubmitting">
@@ -231,6 +243,8 @@ async function submitSupportRequest() {
     font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: -0.04em;
+    color: inherit;
+    text-decoration: none;
 }
 
 .support-brand img {
@@ -428,6 +442,12 @@ async function submitSupportRequest() {
 .support-feedback--success {
     background: #edf5ed;
     color: #315a35;
+}
+
+.support-feedback-link {
+    margin-left: 6px;
+    color: inherit;
+    font-weight: 700;
 }
 
 .support-feedback--error {
