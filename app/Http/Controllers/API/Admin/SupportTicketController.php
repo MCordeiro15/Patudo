@@ -59,8 +59,10 @@ class SupportTicketController extends Controller
                     ->orWhere('email', 'like', "%{$search}%")));
         }
 
+        // mais recentes primeiro; o id desempata pedidos criados no mesmo segundo (ex.: os do seeder)
         $tickets = $query
             ->latest()
+            ->orderByDesc('id')
             ->paginate($filters['per_page'] ?? 15)
             ->withQueryString();
 

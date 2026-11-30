@@ -64,6 +64,17 @@ test('admin searches help tickets by subject, user and id', function () {
         ->assertJsonPath('data.0.id', $byJoana->id);
 });
 
+test('tickets created at the same moment are listed by number, newest first, without repeating across pages', function () {
+    $admin = User::factory()->admin()->create();
+    $this->freezeTime();
+    $ids = collect(range(1, 10))->map(fn () => makeSupportTicket()->id);
+
+    $firstPage = $this->actingAs($admin)->getJson('/api/admin/support-tickets?per_page=5')->json('data.*.id');
+    $secondPage = $this->actingAs($admin)->getJson('/api/admin/support-tickets?per_page=5&page=2')->json('data.*.id');
+
+    expect([...$firstPage, ...$secondPage])->toBe($ids->sortDesc()->values()->all());
+});
+
 test('admin support list requires an admin session', function () {
     $this->getJson('/api/admin/support-tickets')->assertUnauthorized();
     $this->actingAs(User::factory()->create())->getJson('/api/admin/support-tickets')->assertForbidden();
