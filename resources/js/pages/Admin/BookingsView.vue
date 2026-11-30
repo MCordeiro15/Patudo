@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Search, X } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 
@@ -120,20 +121,6 @@ function parseDate(iso?: string): Date | null {
     return isNaN(date.getTime()) ? null : date;
 }
 
-const pendingVerifications = ref(0);
-
-const loadPendingVerifications = async () => {
-    try {
-        const res = await apiFetch('/api/petsitters?approval_status=pending');
-        if (res.ok) {
-            const data = await res.json();
-            pendingVerifications.value = (data.data ?? data).length;
-        }
-    } catch {
-        pendingVerifications.value = 0;
-    }
-};
-
 const searchQuery = ref('');
 const selectedFilter = ref<FilterTab>('Todas');
 const currentPage = ref(1);
@@ -146,25 +133,30 @@ const adminCounts = computed(
     () => (inertiaPage.props as { adminCounts?: AdminCountsProps }).adminCounts,
 );
 
+const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
+const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
+const adminAvatar = computed(
+    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
+);
+
 const navItems = computed<AdminNavItem[]>(() => [
     { label: 'Utilizadores', href: '/admin/users' },
     {
         label: 'Verificações',
         href: '/admin/petsitters/pending',
-        badge:
-            adminCounts.value?.pending_petsitters ?? pendingVerifications.value,
+        badge: adminCounts.value?.pending_petsitters,
     },
     { label: 'Reservas', href: '/admin/bookings', active: true },
     { label: 'Avaliações', href: '/admin/reviews' },
     {
         label: 'Denúncias',
         href: '/admin/reports',
-        badge: adminCounts.value?.open_reports ?? 3,
+        badge: adminCounts.value?.open_reports,
     },
     {
         label: 'Suporte',
         href: '/admin/support',
-        badge: adminCounts.value?.open_support ?? 2,
+        badge: adminCounts.value?.open_support,
     },
     { label: 'Definições', href: '/admin/settings' },
 ]);
@@ -275,7 +267,6 @@ watch(searchQuery, () => {
 });
 
 onMounted(() => {
-    void loadPendingVerifications();
     void loadBookings();
 });
 
@@ -357,11 +348,7 @@ const paginatedBookings = computed(() => filteredBookings.value);
                     :aria-current="item.active ? 'page' : undefined"
                 >
                     <span>{{ item.label }}</span>
-                    <span
-                        v-if="item.badge !== undefined && item.badge !== null"
-                        class="navbar-badge"
-                    >{{ item.badge }}</span
-                    >
+                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
                 </Link>
             </nav>
 
@@ -387,34 +374,35 @@ const paginatedBookings = computed(() => filteredBookings.value);
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
-                    <span class="fw-semibold small">Administrador</span>
-                    <span class="admin-avatar"></span>
+                    <span class="fw-semibold small">{{ adminName }}</span>
+                    <img
+                        v-if="adminAvatar"
+                        :src="adminAvatar"
+                        :alt="adminName"
+                        class="admin-avatar"
+                    />
+                    <span v-else class="admin-avatar" aria-hidden="true"></span>
                 </div>
             </header>
 
             <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-                <div class="search-wrapper">
-                    <span class="search-icon" aria-hidden="true">
-                        <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                        >
-                            <circle cx="11" cy="11" r="7" />
-                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                        </svg>
-                    </span>
+                <label class="search-field">
+                    <Search :size="18" />
                     <input
                         v-model="searchQuery"
                         type="search"
-                        class="form-control bookings-search"
                         placeholder="Pesquisar dono, cuidador ou nº"
-                        @input="currentPage = 1"
                     />
-                </div>
+                    <button
+                        v-if="searchQuery"
+                        type="button"
+                        class="icon-button"
+                        aria-label="Limpar pesquisa"
+                        @click="searchQuery = ''"
+                    >
+                        <X :size="15" />
+                    </button>
+                </label>
 
                 <div class="d-flex flex-wrap gap-2">
                     <button
@@ -654,33 +642,57 @@ const paginatedBookings = computed(() => filteredBookings.value);
     max-width: 1360px;
 }
 
-.search-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 290px;
-}
-
-.search-icon {
-    position: absolute;
-    left: 0.85rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--patudo-castanhoMid);
+.search-field {
     display: flex;
-    pointer-events: none;
+    flex: 1 1 238px;
+    max-width: 314px;
+    align-items: center;
+    gap: 10px;
+    height: 39px;
+    padding: 0 17px;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 849px;
+    background: var(--patudo-branco, #fffaf3);
+    color: var(--patudo-castanhoDark, #2e1d14);
 }
 
-.bookings-search {
-    padding-left: 2.35rem;
-    border-radius: 25px;
-    border-color: var(--patudo-terracota);
-    background-color: #ffffff;
-    font-size: 0.85rem;
+.search-field input {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 0.807rem;
 }
 
-.bookings-search:focus {
-    border-color: var(--patudo-laranjaVivo);
-    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.15);
+.search-field input::placeholder {
+    color: var(--patudo-castanhoMid, #7a6657);
+    opacity: 0.8;
+}
+
+.search-field input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.search-field:focus-within {
+    box-shadow: 0 0 0 3px rgb(194 65 12 / 22%);
+}
+
+.icon-button {
+    display: inline-flex;
+    width: 31px;
+    height: 31px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--patudo-castanhoMid, #7a6657);
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: rgb(254 215 170 / 55%);
 }
 
 .admin-avatar,
@@ -694,6 +706,7 @@ const paginatedBookings = computed(() => filteredBookings.value);
 .admin-avatar {
     width: 38px;
     height: 38px;
+    object-fit: cover;
 }
 
 .person-avatar {

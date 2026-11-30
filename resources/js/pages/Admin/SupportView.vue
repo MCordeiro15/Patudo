@@ -2,7 +2,7 @@
 <!-- Admin page to answer help requests (data from /api/admin/support-tickets). -->
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ChevronRight, Search } from '@lucide/vue';
+import { ChevronRight, Search, X } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import logoPatudo from '../../../../assets/logoPatudo.svg';
 
@@ -140,6 +140,12 @@ const menu = computed(() => [
     { label: 'Suporte', href: '/admin/support', active: true, badge: inertiaPage.props.adminCounts?.open_support },
     { label: 'Definições', href: '/admin/settings' },
 ]);
+
+const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
+const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
+const adminAvatar = computed(
+    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
+);
 
 const tabs: { key: Tab; label: string }[] = [
     { key: 'open', label: 'Abertos' },
@@ -358,8 +364,14 @@ const logout = () => router.post('/logout');
             <header class="main-header">
                 <h1>Suporte</h1>
                 <div class="admin-user">
-                    <span>Administrador</span>
-                    <div class="avatar avatar-admin"></div>
+                    <span>{{ adminName }}</span>
+                    <img
+                        v-if="adminAvatar"
+                        :src="adminAvatar"
+                        :alt="adminName"
+                        class="avatar avatar-admin"
+                    />
+                    <div v-else class="avatar avatar-admin"></div>
                 </div>
             </header>
 
@@ -376,9 +388,18 @@ const logout = () => router.post('/logout');
                         {{ t.label }} ({{ counts[t.key] }})
                     </button>
                 </div>
-                <label class="search">
-                    <Search :size="22" />
-                    <input v-model="search" type="text" placeholder="Pesquisar pedido" />
+                <label class="search-field">
+                    <Search :size="18" />
+                    <input v-model="search" type="search" placeholder="Pesquisar pedido" />
+                    <button
+                        v-if="search"
+                        type="button"
+                        class="icon-button"
+                        aria-label="Limpar pesquisa"
+                        @click="search = ''"
+                    >
+                        <X :size="15" />
+                    </button>
                 </label>
             </div>
 
@@ -488,102 +509,6 @@ const logout = () => router.post('/logout');
     color: #2e1d14;
 }
 
-.patudo-navbar {
-    width: 200px;
-    min-width: 200px;
-    height: 100vh;
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background-color: #ffffff;
-    border-right: 1px solid var(--patudo-laranjaVivo);
-    display: flex;
-    flex-direction: column;
-    padding: 1rem;
-}
-
-.patudo-navbar .navbar-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem;
-    margin-bottom: 1.5rem;
-    text-decoration: none;
-    color: var(--patudo-castanhoDark);
-}
-
-.patudo-navbar .navbar-brand img {
-    width: 36px;
-    height: 36px;
-    object-fit: contain;
-}
-
-.patudo-navbar .navbar-section-title {
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    color: var(--patudo-castanhoMid);
-    font-weight: 600;
-    padding: 0 0.5rem;
-    margin-bottom: 0.75rem;
-}
-
-.patudo-navbar .navbar-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-}
-
-.patudo-navbar .navbar-link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.65rem 1rem;
-    border-radius: 25px;
-    color: var(--patudo-castanhoDark);
-    text-decoration: none;
-    font-size: 0.85rem;
-    font-weight: 600;
-    transition:
-        background-color 0.2s ease,
-        color 0.2s ease;
-}
-
-.patudo-navbar .navbar-link:hover {
-    background-color: rgba(194, 65, 12, 0.08);
-    color: var(--patudo-terracota);
-}
-
-.patudo-navbar .navbar-link.active,
-.patudo-navbar .navbar-link.active:hover {
-    background-color: var(--patudo-castanhoDark);
-    color: #ffffff;
-}
-
-.patudo-navbar .navbar-badge {
-    background-color: var(--patudo-terracota);
-    color: #ffffff;
-    font-size: 0.7rem;
-    font-weight: 700;
-    min-width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    padding: 0 0.4rem;
-}
-
-.patudo-navbar .navbar-footer {
-    margin-top: auto;
-    padding-top: 1rem;
-    border-top: 1px solid var(--patudo-laranjaVivo);
-}
-
-.patudo-navbar .navbar-link.logout {
-    justify-content: flex-start;
-}
-
 .patudo-content {
     flex: 1;
     min-width: 0;
@@ -619,6 +544,7 @@ h1 {
     border-radius: 50%;
     background-color: #fed7aa;
     flex-shrink: 0;
+    object-fit: cover;
 }
 
 .avatar-admin {
@@ -663,23 +589,57 @@ h1 {
     color: #fff;
 }
 
-.search {
+.search-field {
     display: flex;
+    flex: 1 1 238px;
+    max-width: 314px;
     align-items: center;
-    gap: 8px;
-    border: 1.5px solid #c2410c;
-    background-color: #fffaf5;
-    border-radius: 999px;
-    padding: 6px 16px;
-    width: 300px;
+    gap: 10px;
+    height: 39px;
+    padding: 0 17px;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 849px;
+    background: var(--patudo-branco, #fffaf3);
+    color: var(--patudo-castanhoDark, #2e1d14);
 }
 
-.search input {
+.search-field input {
+    width: 100%;
     border: 0;
     outline: 0;
     background: transparent;
-    font-size: 0.75rem;
-    width: 100%;
+    color: inherit;
+    font-size: 0.807rem;
+}
+
+.search-field input::placeholder {
+    color: var(--patudo-castanhoMid, #7a6657);
+    opacity: 0.8;
+}
+
+.search-field input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.search-field:focus-within {
+    box-shadow: 0 0 0 3px rgb(194 65 12 / 22%);
+}
+
+.icon-button {
+    display: inline-flex;
+    width: 31px;
+    height: 31px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--patudo-castanhoMid, #7a6657);
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: rgb(254 215 170 / 55%);
 }
 
 .content {
@@ -976,7 +936,8 @@ textarea:focus-visible {
         flex-wrap: wrap;
     }
 
-    .search {
+    .search-field {
+        max-width: none;
         width: 100%;
     }
 
@@ -996,24 +957,6 @@ textarea:focus-visible {
 @media (max-width: 767px) {
     .patudo-admin-shell {
         flex-direction: column;
-    }
-
-    .patudo-navbar {
-        position: static;
-        width: auto;
-        min-width: 0;
-        height: auto;
-        border-right: 0;
-        border-bottom: 1px solid var(--patudo-laranjaVivo);
-    }
-
-    .patudo-navbar .navbar-nav {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-
-    .patudo-navbar .navbar-footer {
-        display: none;
     }
 }
 </style>

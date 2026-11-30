@@ -5,9 +5,10 @@
     PLACEHOLDER FOR TESTING: this front-end only exists to test the verifications backend in the browser.
 -->
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import { ChevronRight, FileText, Search } from '@lucide/vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { ChevronRight, FileText, Search, X } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
+import logoPatudo from '@/../../assets/logoPatudo.svg';
 import ModalRejectVerification from '@/pages/Modals/ModalRejectVerification.vue';
 
 type Status = 'pending' | 'approved' | 'rejected';
@@ -61,6 +62,27 @@ function apiFetch(url: string, options: RequestInit = {}) {
         },
     });
 }
+
+const inertiaPage = usePage();
+
+const menu = computed(() => [
+    { label: 'Utilizadores', href: '/admin/users' },
+    {
+        label: 'Verificações',
+        href: '/admin/petsitters/pending',
+        badge: inertiaPage.props.adminCounts?.pending_petsitters,
+        active: true,
+    },
+    { label: 'Reservas', href: '/admin/bookings' },
+    { label: 'Avaliações', href: '/admin/reviews' },
+    { label: 'Denúncias', href: '/admin/reports', badge: inertiaPage.props.adminCounts?.open_reports },
+    { label: 'Suporte', href: '/admin/support', badge: inertiaPage.props.adminCounts?.open_support },
+    { label: 'Definições', href: '/admin/settings' },
+]);
+
+const logout = () => {
+    router.post('/logout');
+};
 
 const tabs: { key: Status; label: string }[] = [
     { key: 'pending', label: 'Pendentes' },
@@ -266,11 +288,39 @@ onMounted(() => {
 <template>
     <Head title="Verificações" />
 
-    <main class="patudo-page-shell">
-        <div class="patudo-content container py-4">
+    <div class="patudo-page-shell patudo-admin-shell">
+        <aside class="patudo-navbar" aria-label="Menu de administração">
+            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
+                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
+                <span>Patudo</span>
+            </Link>
+
+            <div class="navbar-section-title">Administração</div>
+
+            <nav class="navbar-nav">
+                <Link
+                    v-for="item in menu"
+                    :key="item.href"
+                    :href="item.href"
+                    class="navbar-link"
+                    :class="{ active: item.active }"
+                    :aria-current="item.active ? 'page' : undefined"
+                >
+                    <span>{{ item.label }}</span>
+                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
+                </Link>
+            </nav>
+
+            <div class="navbar-footer">
+                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="logout">
+                    Terminar sessão
+                </button>
+            </div>
+        </aside>
+
+        <main class="patudo-content container py-4">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
                 <h1 class="h3 fw-bold mb-0">Verificações</h1>
-                <span class="badge text-bg-warning">Placeholder para testes</span>
             </div>
             <p class="text-muted small mb-4">
                 {{ pendingCount }} {{ pendingCount === 1 ? 'cuidador' : 'cuidadores' }} à espera de aprovação
@@ -278,28 +328,36 @@ onMounted(() => {
 
             <!-- Separadores e pesquisa -->
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-                <div class="d-flex flex-wrap gap-2" role="group" aria-label="Filtrar candidaturas">
+                <div class="tabs" role="group" aria-label="Filtrar candidaturas">
                     <button
                         v-for="t in tabs"
                         :key="t.key"
                         type="button"
-                        class="btn"
-                        :class="tab === t.key ? 'btn-primary' : 'btn-outline-primary'"
+                        class="tab"
+                        :class="{ active: tab === t.key }"
                         :aria-pressed="tab === t.key"
                         @click="setTab(t.key)"
                     >
                         {{ t.label }}<template v-if="t.key === 'pending'"> ({{ pendingCount }})</template>
                     </button>
                 </div>
-                <label class="verif-search d-flex align-items-center gap-2 px-3">
+                <label class="search-field">
                     <Search :size="18" />
                     <input
                         v-model="search"
                         type="search"
-                        class="border-0 bg-transparent flex-grow-1"
                         placeholder="Pesquisar cuidador"
                         aria-label="Pesquisar cuidador"
                     />
+                    <button
+                        v-if="search"
+                        type="button"
+                        class="icon-button"
+                        aria-label="Limpar pesquisa"
+                        @click="search = ''"
+                    >
+                        <X :size="15" />
+                    </button>
                 </label>
             </div>
 
@@ -460,7 +518,7 @@ onMounted(() => {
                     </section>
                 </div>
             </div>
-        </div>
+        </main>
 
         <!-- Recusa: modal do colega, já com os motivos e a mensagem do mockup -->
         <ModalRejectVerification
@@ -497,7 +555,7 @@ onMounted(() => {
                 </div>
             </div>
         </div>
-    </main>
+    </div>
 </template>
 
 <style scoped>
@@ -505,15 +563,79 @@ onMounted(() => {
     min-width: 0;
 }
 
-.verif-search {
-    min-width: 16rem;
-    height: 2.5rem;
-    border: 1.5px solid #2e1d14;
-    border-radius: 999px;
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
-.verif-search input:focus {
-    outline: none;
+.tab {
+    border: 1.5px solid #c2410c;
+    background-color: #fff;
+    color: #c2410c;
+    border-radius: 999px;
+    padding: 6px 18px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.tab.active {
+    background-color: #c2410c;
+    color: #fff;
+}
+
+.search-field {
+    display: flex;
+    flex: 1 1 238px;
+    max-width: 314px;
+    align-items: center;
+    gap: 10px;
+    height: 39px;
+    padding: 0 17px;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 849px;
+    background: var(--patudo-branco, #fffaf3);
+    color: var(--patudo-castanhoDark, #2e1d14);
+}
+
+.search-field input {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 0.807rem;
+}
+
+.search-field input::placeholder {
+    color: var(--patudo-castanhoMid, #7a6657);
+    opacity: 0.8;
+}
+
+.search-field input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.search-field:focus-within {
+    box-shadow: 0 0 0 3px rgb(194 65 12 / 22%);
+}
+
+.icon-button {
+    display: inline-flex;
+    width: 31px;
+    height: 31px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--patudo-castanhoMid, #7a6657);
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: rgb(254 215 170 / 55%);
 }
 
 .verif-item {
