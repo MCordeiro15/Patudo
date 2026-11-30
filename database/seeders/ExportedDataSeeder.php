@@ -1680,6 +1680,16 @@ class ExportedDataSeeder extends Seeder
             AnimalBooking::forceCreate($abCreateData);
         }
 
+        foreach ($additionalTables as $table => $rows) {
+            if (!\Illuminate\Support\Facades\Schema::hasTable($table)) { continue; }
+            $tableColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing($table));
+            foreach ($rows as $row) {
+                $row = array_intersect_key($row, $tableColumns);
+                foreach ($row as $column => $value) { if (is_array($value)) { $row[$column] = json_encode($value); } }
+                \Illuminate\Support\Facades\DB::table($table)->insert($row);
+            }
+        }
+
         // Export Notifications (13 notifications)
         if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
             $notificationColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('notifications'));
@@ -1832,16 +1842,6 @@ class ExportedDataSeeder extends Seeder
                 Notification::forceCreate(array_intersect_key($notificationData, $notificationColumns));
             }
         }
-        foreach ($additionalTables as $table => $rows) {
-            if (!\Illuminate\Support\Facades\Schema::hasTable($table)) { continue; }
-            $tableColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing($table));
-            foreach ($rows as $row) {
-                $row = array_intersect_key($row, $tableColumns);
-                foreach ($row as $column => $value) { if (is_array($value)) { $row[$column] = json_encode($value); } }
-                \Illuminate\Support\Facades\DB::table($table)->insert($row);
-            }
-        }
-
         \Illuminate\Support\Facades\Event::dispatch(null);
     }
 }
