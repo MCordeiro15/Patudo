@@ -294,7 +294,7 @@ onMounted(() => {
 <template>
     <Head title="Verificações" />
 
-    <div class="patudo-page-shell patudo-admin-shell">
+    <div class="admin-shell patudo-page-shell patudo-admin-shell">
         <aside class="patudo-navbar" aria-label="Menu de administração">
             <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
                 <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
@@ -577,6 +577,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.admin-shell {
+    display: flex;
+    flex-direction: row;
+    overflow: visible;
+    min-height: 100vh;
+    color: var(--patudo-castanhoDark, #2e1d14);
+}
+
 .min-w-0 {
     min-width: 0;
 }
