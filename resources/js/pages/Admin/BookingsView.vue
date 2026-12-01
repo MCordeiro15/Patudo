@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Search, X } from '@lucide/vue';
+import { ChevronLeft, ChevronRight, Search, X } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 
@@ -87,6 +87,15 @@ interface AdminCountsProps {
     open_support?: number;
 }
 
+interface PaginationMeta {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+}
+
 function getXsrf(): string {
     const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : '';
@@ -125,7 +134,7 @@ const searchQuery = ref('');
 const selectedFilter = ref<FilterTab>('Todas');
 const currentPage = ref(1);
 const pageSize = 8;
-const totalItems = ref(0);
+const meta = ref<PaginationMeta>({ current_page: 1, last_page: 1, per_page: pageSize, total: 0, from: null, to: null });
 const loading = ref(false);
 
 const inertiaPage = usePage();
@@ -231,19 +240,43 @@ const loadBookings = async () => {
         const items = data.data ?? data;
 
         bookings.value = items.map(mapApiToAdmin);
-        totalItems.value = data.total ?? data.meta?.total ?? items.length;
+
+        const apiMeta = data.meta;
+        const total = apiMeta?.total ?? data.total ?? items.length;
+        meta.value = {
+            current_page: apiMeta?.current_page ?? currentPage.value,
+            last_page: apiMeta?.last_page ?? Math.max(1, Math.ceil(total / pageSize)),
+            per_page: apiMeta?.per_page ?? pageSize,
+            total,
+            from: apiMeta?.from ?? (total ? (currentPage.value - 1) * pageSize + 1 : null),
+            to: apiMeta?.to ?? (total ? Math.min(currentPage.value * pageSize, total) : null),
+        };
     } catch (e) {
         console.error('[BookingsView] loadBookings error:', e);
         bookings.value = [];
-        totalItems.value = 0;
+        meta.value = { current_page: 1, last_page: 1, per_page: pageSize, total: 0, from: null, to: null };
     } finally {
         loading.value = false;
     }
 };
 
-const totalPages = computed(() =>
-    Math.max(1, Math.ceil(totalItems.value / pageSize)),
-);
+function goTo(target: number) {
+    if (target < 1 || target > meta.value.last_page || target === currentPage.value) return;
+    currentPage.value = target;
+}
+
+const rangeLabel = computed(() => {
+    if (meta.value.total === 0) return '0 reservas';
+    const total = new Intl.NumberFormat('pt-PT').format(meta.value.total);
+    return `A mostrar ${meta.value.from ?? 1}–${meta.value.to ?? meta.value.total} de ${total}`;
+});
+
+const pageNumbers = computed(() => {
+    const first = Math.max(1, meta.value.current_page - 2);
+    const last = Math.min(meta.value.last_page, first + 2);
+    return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i);
+});
+const lastShown = computed(() => pageNumbers.value[pageNumbers.value.length - 1] ?? 1);
 
 watch(
     [currentPage, selectedFilter],
@@ -363,18 +396,11 @@ const paginatedBookings = computed(() => filteredBookings.value);
             </div>
         </aside>
 
-        <main
-            class="patudo-content bookings-container flex-grow-1 py-4 px-4 px-lg-5"
-        >
-            <header
-                class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4"
-            >
-                <div>
-                    <h1 class="fw-bold mb-1">Reservas</h1>
-                </div>
-
-                <div class="d-flex align-items-center gap-2">
-                    <span class="fw-semibold small">{{ adminName }}</span>
+        <main class="admin-main patudo-content">
+            <header class="main-header">
+                <h1>Reservas</h1>
+                <div class="admin-chip">
+                    <span>{{ adminName }}</span>
                     <img
                         v-if="adminAvatar"
                         :src="adminAvatar"
@@ -385,7 +411,7 @@ const paginatedBookings = computed(() => filteredBookings.value);
                 </div>
             </header>
 
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+            <section class="toolbar" aria-label="Pesquisa e filtros">
                 <label class="search-field">
                     <Search :size="18" />
                     <input
@@ -404,29 +430,26 @@ const paginatedBookings = computed(() => filteredBookings.value);
                     </button>
                 </label>
 
-                <div class="d-flex flex-wrap gap-2">
+                <div class="filters">
                     <button
                         v-for="tab in filterTabs"
                         :key="tab"
                         type="button"
-                        class="btn"
-                        :class="
-                            selectedFilter === tab
-                                ? 'btn-primary'
-                                : 'btn-outline-primary'
-                        "
+                        class="filter-pill"
+                        :class="{ selected: selectedFilter === tab }"
+                        :aria-pressed="selectedFilter === tab"
                         @click="setFilter(tab)"
                     >
                         {{ tab }}
                     </button>
                 </div>
-            </div>
+            </section>
 
-            <div class="card bookings-shell p-3 p-md-4">
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0 bookings-table">
+            <section class="admin-panel" aria-label="Lista de reservas">
+                <div class="table-scroll">
+                    <table class="admin-table">
                         <thead>
-                        <tr class="text-secondary small text-uppercase">
+                        <tr>
                             <th>Nº</th>
                             <th>Dono</th>
                             <th>Cuidador</th>
@@ -434,7 +457,7 @@ const paginatedBookings = computed(() => filteredBookings.value);
                             <th>Período</th>
                             <th>Total</th>
                             <th>Estado</th>
-                            <th class="text-end">Ações</th>
+                            <th class="th-actions">Ações</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -563,20 +586,22 @@ const paginatedBookings = computed(() => filteredBookings.value);
                                         {{ statusLabels[booking.status] }}
                                     </span>
                             </td>
-                            <td class="text-end">
-                                <button
-                                    type="button"
-                                    class="btn btn-outline-primary"
-                                    @click="viewBooking(booking.id)"
-                                >
-                                    Ver
-                                </button>
+                            <td class="actions-cell">
+                                <div class="row-actions">
+                                    <button
+                                        type="button"
+                                        class="view-button"
+                                        @click="viewBooking(booking.id)"
+                                    >
+                                        Ver
+                                    </button>
+                                </div>
                             </td>
                         </tr>
-                        <tr v-if="paginatedBookings.length === 0">
+                        <tr v-if="paginatedBookings.length === 0" class="state-row">
                             <td
                                 colspan="8"
-                                class="text-center text-secondary py-4"
+                                class="table-state"
                             >
                                 Nenhuma reserva encontrada com os filtros
                                 atuais.
@@ -585,47 +610,22 @@ const paginatedBookings = computed(() => filteredBookings.value);
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
 
-            <footer
-                class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3"
-            >
-                <small class="text-secondary">
-                    A mostrar {{ paginatedBookings.length }} de
-                    {{ totalItems }} resultados
-                </small>
-
-                <div class="d-flex align-items-center gap-1">
+            <footer class="pagination">
+                <span>{{ rangeLabel }}</span>
+                <div class="page-controls" aria-label="Paginação">
+                    <button type="button" aria-label="Página anterior" :disabled="meta.current_page <= 1 || loading" @click="goTo(meta.current_page - 1)"><ChevronLeft :size="18" /></button>
                     <button
+                        v-for="n in pageNumbers"
+                        :key="n"
                         type="button"
-                        class="btn btn-outline-primary page-btn"
-                        :disabled="currentPage <= 1"
-                        @click="currentPage--"
-                    >
-                        &lsaquo;
-                    </button>
-                    <button
-                        v-for="page in totalPages"
-                        :key="page"
-                        type="button"
-                        class="btn page-btn"
-                        :class="
-                            currentPage === page
-                                ? 'btn-primary'
-                                : 'btn-outline-primary'
-                        "
-                        @click="currentPage = page"
-                    >
-                        {{ page }}
-                    </button>
-                    <button
-                        type="button"
-                        class="btn btn-outline-primary page-btn"
-                        :disabled="currentPage >= totalPages"
-                        @click="currentPage++"
-                    >
-                        &rsaquo;
-                    </button>
+                        :class="{ current: n === meta.current_page }"
+                        :aria-current="n === meta.current_page ? 'page' : undefined"
+                        @click="goTo(n)"
+                    >{{ n }}</button>
+                    <button v-if="lastShown < meta.last_page" type="button" aria-label="Mais páginas" @click="goTo(lastShown + 1)">…</button>
+                    <button type="button" aria-label="Página seguinte" :disabled="meta.current_page >= meta.last_page || loading" @click="goTo(meta.current_page + 1)"><ChevronRight :size="18" /></button>
                 </div>
             </footer>
         </main>
@@ -636,10 +636,6 @@ const paginatedBookings = computed(() => filteredBookings.value);
 .brand-icon,
 .brand-text {
     color: var(--patudo-laranjaVivo);
-}
-
-.bookings-container {
-    max-width: 1360px;
 }
 
 .search-field {
@@ -678,6 +674,74 @@ const paginatedBookings = computed(() => filteredBookings.value);
     box-shadow: 0 0 0 3px rgb(194 65 12 / 22%);
 }
 
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.filter-pill {
+    display: inline-flex;
+    height: 39px;
+    align-items: center;
+    padding: 0 19px;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 849px;
+    background: var(--patudo-branco, #fffaf3);
+    color: var(--patudo-castanhoDark, #2e1d14);
+    font-size: 0.765rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.filter-pill:hover:not(.selected) {
+    background: rgb(254 215 170 / 45%);
+}
+
+.filter-pill.selected {
+    background: var(--patudo-terracota, #c2410c);
+    color: #fff;
+}
+
+.row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.view-button {
+    display: inline-flex;
+    min-width: 53px;
+    height: 31px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 849px;
+    background: var(--patudo-terracota, #c2410c);
+    color: #fff;
+    font-size: 0.697rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.view-button:hover {
+    border-color: var(--patudo-laranjaVivo, #f97316);
+    background: var(--patudo-laranjaVivo, #f97316);
+}
+
 .icon-button {
     display: inline-flex;
     width: 31px;
@@ -695,18 +759,11 @@ const paginatedBookings = computed(() => filteredBookings.value);
     background: rgb(254 215 170 / 55%);
 }
 
-.admin-avatar,
 .person-avatar {
     border-radius: 50%;
-    background-color: var(--patudo-bege);
-    border: 1px solid rgba(var(--bs-primary-rgb), 0.55);
+    background-color: var(--avatar-bg, #f9d7ae);
+    border: 1.5px solid var(--line, #e9b99a);
     flex-shrink: 0;
-}
-
-.admin-avatar {
-    width: 38px;
-    height: 38px;
-    object-fit: cover;
 }
 
 .person-avatar {
@@ -714,69 +771,92 @@ const paginatedBookings = computed(() => filteredBookings.value);
     height: 34px;
 }
 
-.bookings-shell {
-    background-color: rgba(255, 255, 255, 0.78);
-    border-color: var(--patudo-terracota);
-}
-
-.bookings-table {
-    border-collapse: separate;
-    border-spacing: 0 0.7rem;
-}
-
-.bookings-table thead th {
-    border-bottom: 0;
-    padding-top: 0;
-    padding-bottom: 0.25rem;
-}
-
-.booking-row td {
-    background-color: #ffffff;
-    border-top: 1px solid rgba(194, 65, 12, 0.38);
-    border-bottom: 1px solid rgba(194, 65, 12, 0.38);
-}
-
-.booking-row td:first-child {
-    border-left: 1px solid rgba(194, 65, 12, 0.38);
-    border-top-left-radius: 16px;
-    border-bottom-left-radius: 16px;
-}
-
-.booking-row td:last-child {
-    border-right: 1px solid rgba(194, 65, 12, 0.38);
-    border-top-right-radius: 16px;
-    border-bottom-right-radius: 16px;
-}
-
 .status-pill {
     display: inline-flex;
+    height: 27px;
+    min-width: 105px;
     align-items: center;
-    padding: 0.28rem 0.8rem;
-    border-radius: 25px;
-    font-size: 0.8rem;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 12px;
+    border: 2px solid transparent;
+    border-radius: 849px;
+    font-size: 0.68rem;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 .status-pill--success {
-    background-color: var(--patudo-verde);
-    color: #ffffff;
+    background: var(--patudo-verde, #4f6f52);
+    border-color: var(--patudo-verde, #4f6f52);
+    color: #fff;
 }
 
 .status-pill--pending {
-    background-color: #ffffff;
-    color: var(--patudo-terracota);
-    border: 1px solid var(--patudo-terracota);
+    background: var(--patudo-branco, #fffaf3);
+    border-color: var(--line, #e9b99a);
+    color: var(--patudo-castanhoDark, #2e1d14);
 }
 
 .status-pill--cancelled {
-    background-color: #ffffff;
-    color: #a64b43;
-    border: 1px dashed #a64b43;
+    background: #a64b43;
+    border-color: #a64b43;
+    color: #fff;
 }
 
-.page-btn {
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
-    min-width: 34px;
+/* Paginação */
+.pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 17px 20px 0 0;
+}
+
+.pagination > span {
+    color: var(--patudo-castanhoMid, #7a6657);
+    font-size: 0.697rem;
+}
+
+.page-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.page-controls button {
+    display: inline-flex;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 10px;
+    background: var(--patudo-branco, #fffaf3);
+    color: var(--patudo-castanhoDark, #2e1d14);
+    font-size: 0.748rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.page-controls button:hover:not(:disabled):not(.current) {
+    background: rgb(254 215 170 / 55%);
+}
+
+.page-controls button.current {
+    background: var(--patudo-terracota, #c2410c);
+    color: #fff;
+}
+
+.page-controls button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+@media (max-width: 620px) {
+    .pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }
 </style>

@@ -65,6 +65,12 @@ function apiFetch(url: string, options: RequestInit = {}) {
 
 const inertiaPage = usePage();
 
+const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
+const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
+const adminAvatar = computed(
+    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
+);
+
 const menu = computed(() => [
     { label: 'Utilizadores', href: '/admin/users' },
     {
@@ -318,29 +324,28 @@ onMounted(() => {
             </div>
         </aside>
 
-        <main class="patudo-content container py-4">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-                <h1 class="h3 fw-bold mb-0">Verificações</h1>
-            </div>
-            <p class="text-muted small mb-4">
-                {{ pendingCount }} {{ pendingCount === 1 ? 'cuidador' : 'cuidadores' }} à espera de aprovação
-            </p>
+        <main class="admin-main patudo-content">
+            <header class="main-header">
+                <div>
+                    <h1>Verificações</h1>
+                    <p class="subtitle">
+                        {{ pendingCount }} {{ pendingCount === 1 ? 'cuidador' : 'cuidadores' }} à espera de aprovação
+                    </p>
+                </div>
+                <div class="admin-chip">
+                    <span>{{ adminName }}</span>
+                    <img
+                        v-if="adminAvatar"
+                        :src="adminAvatar"
+                        :alt="adminName"
+                        class="admin-avatar"
+                    />
+                    <span v-else class="admin-avatar" aria-hidden="true"></span>
+                </div>
+            </header>
 
             <!-- Separadores e pesquisa -->
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-                <div class="tabs" role="group" aria-label="Filtrar candidaturas">
-                    <button
-                        v-for="t in tabs"
-                        :key="t.key"
-                        type="button"
-                        class="tab"
-                        :class="{ active: tab === t.key }"
-                        :aria-pressed="tab === t.key"
-                        @click="setTab(t.key)"
-                    >
-                        {{ t.label }}<template v-if="t.key === 'pending'"> ({{ pendingCount }})</template>
-                    </button>
-                </div>
                 <label class="search-field">
                     <Search :size="18" />
                     <input
@@ -359,6 +364,19 @@ onMounted(() => {
                         <X :size="15" />
                     </button>
                 </label>
+                <div class="tabs" role="group" aria-label="Filtrar candidaturas">
+                    <button
+                        v-for="t in tabs"
+                        :key="t.key"
+                        type="button"
+                        class="tab"
+                        :class="{ active: tab === t.key }"
+                        :aria-pressed="tab === t.key"
+                        @click="setTab(t.key)"
+                    >
+                        {{ t.label }}<template v-if="t.key === 'pending'"> ({{ pendingCount }})</template>
+                    </button>
+                </div>
             </div>
 
             <div v-if="feedback" class="alert alert-success py-2 small">{{ feedback }}</div>
@@ -678,8 +696,8 @@ onMounted(() => {
 
 .verif-detail {
     background-color: #fffaf3;
-    border: 1.5px solid #c2410c;
-    border-radius: 1rem;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 22px;
     padding: 1.25rem;
 }
 

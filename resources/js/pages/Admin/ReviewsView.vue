@@ -187,18 +187,18 @@ const formatRating = (value: number) => Number(value).toFixed(1).replace('.', ',
 const formatDate = (value: string) =>
     new Date(value).toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-// ---------- Paginação (janela de 3 páginas + "…") ----------
-const pageWindow = computed(() => {
-    const start = Math.max(1, Math.min(page.value - 1, lastPage.value - 2));
-    const end = Math.min(lastPage.value, start + 2);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+const rangeLabel = computed(() => {
+    if (meta.value.total === 0) return '0 avaliações';
+    const total = new Intl.NumberFormat('pt-PT').format(meta.value.total);
+    return `A mostrar ${meta.value.from ?? 1}–${meta.value.to ?? meta.value.total} de ${total}`;
 });
 
-const hasMorePages = computed(() => (pageWindow.value.at(-1) ?? 1) < lastPage.value);
-
-const summary = computed(() =>
-    meta.value.total ? `A mostrar ${meta.value.from}–${meta.value.to} de ${meta.value.total}` : 'Sem resultados',
-);
+const pageNumbers = computed(() => {
+    const first = Math.max(1, page.value - 2);
+    const last = Math.min(lastPage.value, first + 2);
+    return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i);
+});
+const lastShown = computed(() => pageNumbers.value[pageNumbers.value.length - 1] ?? 1);
 
 onMounted(() => {
     void loadReviews();
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Avaliações — Administração" />
 
-    <div class="patudo-admin-shell">
+    <div class="patudo-page-shell patudo-admin-shell">
         <aside class="patudo-navbar" aria-label="Menu de administração">
             <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
                 <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
@@ -242,12 +242,11 @@ onBeforeUnmount(() => {
             </div>
         </aside>
 
-        <main class="patudo-content reviews-container flex-grow-1 py-4 px-4 px-lg-5">
-            <header class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
-                <h1 class="fw-bold mb-1">Avaliações</h1>
-
-                <div class="d-flex align-items-center gap-2">
-                    <span class="fw-semibold small">{{ adminName }}</span>
+        <main class="admin-main patudo-content">
+            <header class="main-header">
+                <h1>Avaliações</h1>
+                <div class="admin-chip">
+                    <span>{{ adminName }}</span>
                     <img
                         v-if="adminAvatar"
                         :src="adminAvatar"
@@ -297,9 +296,9 @@ onBeforeUnmount(() => {
             <div v-if="error" class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
 
             <!-- Tabela -->
-            <div class="card reviews-shell p-3 p-md-4">
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0 reviews-table">
+            <section class="admin-panel" aria-label="Lista de avaliações">
+                <div class="table-scroll">
+                    <table class="admin-table">
                         <colgroup>
                             <col style="width: 36%" />
                             <col style="width: 16%" />
@@ -308,7 +307,7 @@ onBeforeUnmount(() => {
                             <col style="width: 17%" />
                         </colgroup>
                         <thead>
-                            <tr class="text-secondary small text-uppercase">
+                            <tr>
                                 <th>Avaliação</th>
                                 <th>Autor</th>
                                 <th>Cuidador</th>
@@ -373,47 +372,31 @@ onBeforeUnmount(() => {
                                 </tr>
                             </template>
 
-                            <tr v-if="!reviews.length">
-                                <td colspan="5" class="text-center text-secondary py-4">
+                            <tr v-if="!reviews.length" class="state-row">
+                                <td colspan="5" class="table-state">
                                     {{ loading ? 'A carregar...' : 'Nenhuma avaliação encontrada com os filtros atuais.' }}
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
 
             <!-- Rodapé: resumo e paginação -->
-            <footer class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
-                <small class="text-secondary">{{ summary }}</small>
-
-                <div v-if="lastPage > 1" class="d-flex align-items-center gap-1">
-                    <button type="button" class="page-btn" :disabled="page <= 1" aria-label="Página anterior" @click="goToPage(page - 1)">
-                        <ChevronLeft :size="16" :stroke-width="2.2" />
-                    </button>
+            <footer class="pagination">
+                <span>{{ rangeLabel }}</span>
+                <div class="page-controls" aria-label="Paginação">
+                    <button type="button" aria-label="Página anterior" :disabled="page <= 1 || loading" @click="goToPage(page - 1)"><ChevronLeft :size="18" /></button>
                     <button
-                        v-for="p in pageWindow"
-                        :key="p"
+                        v-for="n in pageNumbers"
+                        :key="n"
                         type="button"
-                        class="page-btn"
-                        :class="{ active: page === p }"
-                        :aria-current="page === p ? 'page' : undefined"
-                        @click="goToPage(p)"
-                    >
-                        {{ p }}
-                    </button>
-                    <button
-                        v-if="hasMorePages"
-                        type="button"
-                        class="page-btn"
-                        aria-label="Mais páginas"
-                        @click="goToPage((pageWindow.at(-1) ?? page) + 1)"
-                    >
-                        …
-                    </button>
-                    <button type="button" class="page-btn" :disabled="page >= lastPage" aria-label="Página seguinte" @click="goToPage(page + 1)">
-                        <ChevronRight :size="16" :stroke-width="2.2" />
-                    </button>
+                        :class="{ current: n === page }"
+                        :aria-current="n === page ? 'page' : undefined"
+                        @click="goToPage(n)"
+                    >{{ n }}</button>
+                    <button v-if="lastShown < lastPage" type="button" aria-label="Mais páginas" @click="goToPage(lastShown + 1)">…</button>
+                    <button type="button" aria-label="Página seguinte" :disabled="page >= lastPage || loading" @click="goToPage(page + 1)"><ChevronRight :size="18" /></button>
                 </div>
             </footer>
         </main>
@@ -422,39 +405,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /*
-    Casca e barra lateral: mesmas classes e valores do app.css da branch das Reservas (patudo-navbar, navbar-link, ...).
-    Quando essa branch for integrada, este bloco pode ser apagado e passa a valer o do app.css.
+    Casca e barra lateral: classes globais do app.css (patudo-page-shell, patudo-admin-shell, patudo-navbar, ...).
 */
-.patudo-admin-shell {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: row;
-    background-color: rgba(var(--bs-light-rgb), 0.25);
-    background-image:
-        radial-gradient(circle at 0% 0%, rgba(194, 65, 12, 0.12) 0%, transparent 32%),
-        radial-gradient(circle at 100% 100%, rgba(249, 115, 22, 0.25) 0%, transparent 35%);
-}
-
-/* ---------- Conteúdo ---------- */
-.patudo-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.reviews-container {
-    max-width: 1360px;
-}
-
-.admin-avatar {
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background-color: var(--patudo-bege);
-    border: 1px solid rgba(var(--bs-primary-rgb), 0.55);
-    object-fit: cover;
-}
-
 .search-field {
     display: flex;
     flex: 1 1 238px;
@@ -547,58 +499,9 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- Tabela ---------- */
-.reviews-shell {
-    background-color: rgba(255, 250, 243, 0.8);
-    border-color: var(--patudo-terracota);
-    border-radius: 16px;
-}
-
-.reviews-table {
-    min-width: 760px;
-    table-layout: fixed;
-    border-collapse: separate;
-    border-spacing: 0 0.4rem;
-}
-
-.reviews-table thead th {
-    padding: 0 1rem 0.25rem;
-    border-bottom: 0;
-    background: transparent;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    font-size: 0.7rem;
-}
-
 .review-row {
     cursor: pointer;
     outline: none;
-}
-
-.review-row td,
-.review-detail td {
-    padding: 0.7rem 1rem;
-    background-color: #fffaf3;
-    border-top: 1px solid rgba(194, 65, 12, 0.3);
-    border-bottom: 1px solid rgba(194, 65, 12, 0.3);
-    font-size: 0.82rem;
-}
-
-.review-row td:first-child,
-.review-detail td {
-    border-left: 1px solid rgba(194, 65, 12, 0.3);
-    border-top-left-radius: 12px;
-    border-bottom-left-radius: 12px;
-}
-
-.review-row td:last-child,
-.review-detail td {
-    border-right: 1px solid rgba(194, 65, 12, 0.3);
-    border-top-right-radius: 12px;
-    border-bottom-right-radius: 12px;
-}
-
-.review-row:hover td {
-    background-color: #fff3e6;
 }
 
 .review-row:focus-visible td {
@@ -646,76 +549,83 @@ onBeforeUnmount(() => {
 /* ---------- Estados ---------- */
 .status-pill {
     display: inline-flex;
+    height: 27px;
+    min-width: 105px;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
-    min-width: 100px;
-    padding: 0.22rem 0.75rem;
-    border: 1.5px solid transparent;
-    border-radius: 25px;
-    font-size: 0.72rem;
+    gap: 5px;
+    padding: 0 12px;
+    border: 2px solid transparent;
+    border-radius: 849px;
+    font-size: 0.68rem;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 .status-pill--published {
-    background-color: #fffaf3;
-    border-color: var(--patudo-verde);
-    color: var(--patudo-castanhoDark);
-}
-
-.status-pill--published svg {
-    color: var(--patudo-verde);
+    background: var(--patudo-verde, #4f6f52);
+    border-color: var(--patudo-verde, #4f6f52);
+    color: #fff;
 }
 
 .status-pill--flagged {
-    background-color: var(--patudo-terracota);
-    border-color: var(--patudo-terracota);
-    color: #ffffff;
+    background: var(--patudo-terracota, #c2410c);
+    border-color: var(--patudo-terracota, #c2410c);
+    color: #fff;
 }
 
 .status-pill--removed {
-    background-color: #fff0ee;
-    border-style: dashed;
-    border-color: #f5a3a3;
-    color: #e5484d;
+    background: #9e3d3d;
+    border-color: #9e3d3d;
+    color: #fff;
 }
 
 /* ---------- Paginação ---------- */
-.page-btn {
+.pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 17px 20px 0 0;
+}
+
+.pagination > span {
+    color: var(--patudo-castanhoMid, #7a6657);
+    font-size: 0.697rem;
+}
+
+.page-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.page-controls button {
     display: inline-flex;
+    width: 34px;
+    height: 34px;
     align-items: center;
     justify-content: center;
-    min-width: 34px;
-    height: 32px;
-    padding: 0 0.6rem;
-    border: 2px solid var(--patudo-terracota);
-    border-radius: 8px;
-    background-color: #fffaf3;
-    color: var(--patudo-castanhoDark);
-    font-size: 0.78rem;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 10px;
+    background: var(--patudo-branco, #fffaf3);
+    color: var(--patudo-castanhoDark, #2e1d14);
+    font-size: 0.748rem;
     font-weight: 700;
-    line-height: 1;
+    cursor: pointer;
 }
 
-.page-btn:hover:not(:disabled) {
-    background-color: rgba(194, 65, 12, 0.08);
+.page-controls button:hover:not(:disabled):not(.current) {
+    background: rgb(254 215 170 / 55%);
 }
 
-.page-btn.active,
-.page-btn.active:hover,
-.page-btn.active:focus,
-.page-btn.active:active {
-    background-color: var(--patudo-terracota);
-    color: #ffffff;
+.page-controls button.current {
+    background: var(--patudo-terracota, #c2410c);
+    color: #fff;
 }
 
-.page-btn:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.3);
-}
-
-.page-btn:disabled {
-    opacity: 0.45;
+.page-controls button:disabled {
+    opacity: 0.4;
     cursor: not-allowed;
 }
 

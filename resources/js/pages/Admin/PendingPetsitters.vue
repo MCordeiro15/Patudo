@@ -258,31 +258,19 @@ onMounted(() => {
                     <h1>Verificações</h1>
                     <p class="subtitle">{{ subtitle }}</p>
                 </div>
-                <div class="admin-user">
+                <div class="admin-chip">
                     <span>{{ adminName }}</span>
                     <img
                         v-if="adminAvatar"
                         :src="adminAvatar"
                         :alt="adminName"
-                        class="avatar avatar-md"
+                        class="admin-avatar"
                     />
-                    <div v-else class="avatar avatar-md"></div>
+                    <span v-else class="admin-avatar" aria-hidden="true"></span>
                 </div>
             </header>
 
             <div class="toolbar">
-                <div class="tabs">
-                    <button
-                        v-for="t in tabs"
-                        :key="t.key"
-                        type="button"
-                        class="tab"
-                        :class="{ active: tab === t.key }"
-                        @click="setTab(t.key)"
-                    >
-                        {{ t.label }}<template v-if="t.key === 'pending'"> ({{ pendingCount }})</template>
-                    </button>
-                </div>
                 <label class="search-field">
                     <Search :size="18" />
                     <input v-model="search" type="search" placeholder="Pesquisar cuidador" />
@@ -296,6 +284,18 @@ onMounted(() => {
                         <X :size="15" />
                     </button>
                 </label>
+                <div class="tabs">
+                    <button
+                        v-for="t in tabs"
+                        :key="t.key"
+                        type="button"
+                        class="tab"
+                        :class="{ active: tab === t.key }"
+                        @click="setTab(t.key)"
+                    >
+                        {{ t.label }}<template v-if="t.key === 'pending'"> ({{ pendingCount }})</template>
+                    </button>
+                </div>
             </div>
 
             <div class="content">
@@ -429,101 +429,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.admin-shell {
-    display: flex;
-    min-height: 100vh;
-    background-color: #fffaf3;
-    color: #2e1d14;
-}
-
-.admin-sidebar {
-    width: 160px;
-    flex-shrink: 0;
-    background-color: #fff;
-    border-right: 1px solid #f3c9a8;
-    padding: 24px 12px 20px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 1.25rem;
-    font-weight: 600;
-    padding: 0 6px;
-}
-
-.menu-label {
-    font-size: 0.6rem;
-    margin: 28px 6px 10px;
-    letter-spacing: 0.02em;
-}
-
-.menu-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    border-radius: 999px;
-    margin-bottom: 4px;
-}
-
-.menu-item.active {
-    background-color: #2e1d14;
-    color: #fff;
-}
-
-.menu-badge {
-    background-color: #c2410c;
-    color: #fff;
-    font-size: 0.65rem;
-    font-weight: 700;
-    border-radius: 999px;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.admin-main {
-    flex: 1;
-    min-width: 0;
-    padding: 26px 22px;
-}
-
-.main-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-}
-
-h1 {
-    font-size: 1.9rem;
-    font-weight: 700;
-    margin: 0;
-}
-
-.subtitle {
-    font-size: 0.8rem;
-    color: #7a6657;
-    margin: 2px 0 0;
-}
-
-.admin-user {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-
 .avatar {
     border-radius: 50%;
     background-color: #fed7aa;
@@ -537,12 +442,6 @@ h1 {
     height: 34px;
 }
 
-.avatar-md {
-    width: 32px;
-    height: 32px;
-    border-color: #c2410c;
-}
-
 .avatar-lg {
     width: 58px;
     height: 58px;
@@ -552,7 +451,9 @@ h1 {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin: 20px 0 16px;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
 }
 
 .tabs {
@@ -716,9 +617,9 @@ h1 {
 .detail {
     flex: 1;
     min-width: 0;
-    background-color: #fff;
-    border: 1.5px solid #c2410c;
-    border-radius: 16px;
+    background-color: #fffaf3;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 22px;
     padding: 18px 20px;
 }
 

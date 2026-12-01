@@ -145,19 +145,15 @@ const logout = () => router.post('/logout');
             </div>
         </aside>
 
-        <main class="patudo-content d-flex flex-column justify-content-between p-4 p-md-5">
+        <main class="admin-main patudo-content settings-main">
             <div>
-                <header class="d-flex justify-content-between align-items-start gap-3 mb-4">
+                <header class="main-header">
                     <div>
-                        <h1 class="fw-bold mb-1" style="font-size: 2rem; color: var(--patudo-castanhoDark);">
-                            Definições
-                        </h1>
-                        <p class="mb-0" style="font-size: 0.85rem; color: var(--patudo-castanhoMid);">
-                            Configurações da plataforma
-                        </p>
+                        <h1>Definições</h1>
+                        <p class="subtitle">Configurações da plataforma</p>
                     </div>
 
-                    <div class="d-flex align-items-center gap-3 fw-bold" style="font-size: 0.85rem; color: var(--patudo-castanhoDark);">
+                    <div class="admin-chip">
                         <span>{{ adminName }}</span>
                         <img
                             v-if="adminAvatar"
@@ -339,14 +335,16 @@ const logout = () => router.post('/logout');
 </template>
 
 <style scoped>
-.admin-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background-color: var(--patudo-bege);
-    border: 1.5px solid var(--patudo-castanhoDark);
-    flex-shrink: 0;
-    object-fit: cover;
+.settings-main {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.card {
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 22px;
+    background: #fffaf3;
 }
 
 .patudo-switch-input {

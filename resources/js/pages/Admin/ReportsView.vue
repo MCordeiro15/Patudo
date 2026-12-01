@@ -425,15 +425,23 @@ onMounted(() => {
         <main class="patudo-content admin-main">
             <header class="main-header">
                 <h1>Denúncias</h1>
-                <div class="admin-user">
+                <div class="admin-chip">
                     <span>{{ adminName }}</span>
-                    <img v-if="adminAvatar" :src="adminAvatar" :alt="adminName" class="avatar avatar-admin" />
-                    <div v-else class="avatar avatar-admin"></div>
+                    <img v-if="adminAvatar" :src="adminAvatar" :alt="adminName" class="admin-avatar" />
+                    <span v-else class="admin-avatar" aria-hidden="true"></span>
                 </div>
             </header>
 
             <!-- Separadores e pesquisa -->
             <div class="toolbar">
+                <label class="search-field">
+                    <Search :size="18" />
+                    <input v-model="search" type="search" placeholder="Pesquisar denúncia" aria-label="Pesquisar denúncia" />
+                    <button v-if="search" type="button" class="icon-button" aria-label="Limpar pesquisa" @click="search = ''">
+                        <X :size="15" />
+                    </button>
+                </label>
+
                 <div class="tabs" role="group" aria-label="Filtrar por estado">
                     <button
                         v-for="item in tabs"
@@ -447,14 +455,6 @@ onMounted(() => {
                         {{ item.label }}
                     </button>
                 </div>
-
-                <label class="search-field">
-                    <Search :size="18" />
-                    <input v-model="search" type="search" placeholder="Pesquisar denúncia" aria-label="Pesquisar denúncia" />
-                    <button v-if="search" type="button" class="icon-button" aria-label="Limpar pesquisa" @click="search = ''">
-                        <X :size="15" />
-                    </button>
-                </label>
             </div>
 
             <div class="content">
@@ -731,44 +731,11 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.admin-main {
-    flex: 1;
-    min-width: 0;
-    padding: 30px 28px 24px;
-    color: #2e1d14;
-}
-
-.main-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-}
-
-h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    margin: 0;
-}
-
-.admin-user {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-
 .avatar {
     border-radius: 50%;
     background-color: #fed7aa;
     flex-shrink: 0;
     object-fit: cover;
-}
-
-.avatar-admin {
-    width: 34px;
-    height: 34px;
-    border: 1.5px solid #2e1d14;
 }
 
 .avatar-user {
@@ -782,8 +749,9 @@ h1 {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    margin: 22px 0 16px;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
 }
 
 .tabs {
@@ -952,9 +920,9 @@ h1 {
 /* ---------- Detalhe ---------- */
 .detail {
     min-width: 0;
-    background-color: #fff;
-    border: 1.5px solid #f97345;
-    border-radius: 18px;
+    background-color: #fffaf3;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 22px;
     padding: 18px 22px;
 }
 
@@ -1430,10 +1398,6 @@ select:focus-visible {
 }
 
 @media (max-width: 900px) {
-    .admin-main {
-        padding: 24px 18px;
-    }
-
     .toolbar {
         align-items: stretch;
         flex-direction: column;

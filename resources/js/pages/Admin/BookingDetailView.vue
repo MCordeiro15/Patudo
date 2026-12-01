@@ -583,20 +583,16 @@ onMounted(() => {
             </div>
         </aside>
 
-        <main
-            class="patudo-content booking-detail-container flex-grow-1 py-4 px-4 px-lg-5"
-        >
+        <main class="admin-main patudo-content">
             <!-- Topo: Voltar a Reservas + Administrador -->
-            <div
-                class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4"
-            >
+            <header class="main-header">
                 <button type="button" class="back-link-btn" @click="goBack">
                     <ChevronLeft :size="18" :stroke-width="2.4" />
                     <span>Voltar a Reservas</span>
                 </button>
 
-                <div class="d-flex align-items-center gap-2 ms-auto">
-                    <span class="fw-semibold small">{{ adminName }}</span>
+                <div class="admin-chip">
+                    <span>{{ adminName }}</span>
                     <img
                         v-if="adminAvatar"
                         :src="adminAvatar"
@@ -605,7 +601,7 @@ onMounted(() => {
                     />
                     <span v-else class="admin-avatar" aria-hidden="true"></span>
                 </div>
-            </div>
+            </header>
 
             <div v-if="loading" class="text-center py-5 text-secondary">
                 A carregar...
@@ -867,10 +863,6 @@ onMounted(() => {
     flex-direction: row;
 }
 
-.booking-detail-container {
-    max-width: 1360px;
-}
-
 .back-link-btn {
     display: inline-flex;
     align-items: center;
@@ -889,16 +881,6 @@ onMounted(() => {
     color: var(--patudo-terracota);
 }
 
-.admin-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background-color: var(--patudo-bege);
-    border: 1px solid var(--patudo-castanhoDark);
-    flex-shrink: 0;
-    object-fit: cover;
-}
-
 .person-avatar {
     width: 48px;
     height: 48px;
@@ -910,14 +892,14 @@ onMounted(() => {
 }
 
 .patudo-outline-card {
-    background-color: rgba(255, 255, 255, 0.45);
-    border: 1px solid var(--patudo-terracota);
-    border-radius: var(--bs-border-radius-xl);
+    background-color: #fffaf3;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 22px;
 }
 
 .booking-title {
-    font-size: 1.55rem;
-    font-weight: 800;
+    font-size: clamp(1.35rem, 2.4vw, 1.6rem);
+    font-weight: 600;
     color: var(--patudo-castanhoDark);
 }
 
@@ -949,33 +931,40 @@ onMounted(() => {
 
 .status-pill {
     display: inline-flex;
+    height: 27px;
     align-items: center;
-    padding: 0.32rem 0.9rem;
-    border-radius: 25px;
-    font-size: 0.78rem;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 12px;
+    border: 2px solid transparent;
+    border-radius: 849px;
+    font-size: 0.68rem;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 .status-pill--approved {
-    background-color: var(--patudo-verde);
-    color: #ffffff;
+    background: var(--patudo-verde, #4f6f52);
+    border-color: var(--patudo-verde, #4f6f52);
+    color: #fff;
 }
 
 .status-pill--pending {
-    background-color: #ffffff;
-    color: var(--patudo-terracota);
-    border: 1px solid var(--patudo-terracota);
+    background: var(--patudo-branco, #fffaf3);
+    border-color: var(--line, #e9b99a);
+    color: var(--patudo-castanhoDark, #2e1d14);
 }
 
 .status-pill--completed {
-    background-color: var(--patudo-castanhoDark);
-    color: #ffffff;
+    background: var(--patudo-castanhoDark, #2e1d14);
+    border-color: var(--patudo-castanhoDark, #2e1d14);
+    color: #fff;
 }
 
 .status-pill--cancelled {
-    background-color: #ffffff;
-    color: #a64b43;
-    border: 1px dashed #a64b43;
+    background: #a64b43;
+    border-color: #a64b43;
+    color: #fff;
 }
 
 .btn-cancel-booking {
@@ -1067,10 +1056,6 @@ onMounted(() => {
 @media (max-width: 991.98px) {
     .patudo-admin-shell {
         flex-direction: column;
-    }
-
-    .booking-detail-container {
-        padding: 1rem !important;
     }
 }
 </style>

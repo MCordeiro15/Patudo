@@ -330,7 +330,7 @@ const logout = () => router.post('/logout');
 <template>
     <Head title="Suporte" />
 
-    <div class="patudo-admin-shell">
+    <div class="patudo-page-shell patudo-admin-shell">
         <aside class="patudo-navbar" aria-label="Menu de administração">
             <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
                 <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
@@ -363,31 +363,19 @@ const logout = () => router.post('/logout');
         <main class="patudo-content admin-main">
             <header class="main-header">
                 <h1>Suporte</h1>
-                <div class="admin-user">
+                <div class="admin-chip">
                     <span>{{ adminName }}</span>
                     <img
                         v-if="adminAvatar"
                         :src="adminAvatar"
                         :alt="adminName"
-                        class="avatar avatar-admin"
+                        class="admin-avatar"
                     />
-                    <div v-else class="avatar avatar-admin"></div>
+                    <span v-else class="admin-avatar" aria-hidden="true"></span>
                 </div>
             </header>
 
             <div class="toolbar">
-                <div class="tabs">
-                    <button
-                        v-for="t in tabs"
-                        :key="t.key"
-                        type="button"
-                        class="tab"
-                        :class="{ active: tab === t.key }"
-                        @click="setTab(t.key)"
-                    >
-                        {{ t.label }} ({{ counts[t.key] }})
-                    </button>
-                </div>
                 <label class="search-field">
                     <Search :size="18" />
                     <input v-model="search" type="search" placeholder="Pesquisar pedido" />
@@ -401,6 +389,18 @@ const logout = () => router.post('/logout');
                         <X :size="15" />
                     </button>
                 </label>
+                <div class="tabs">
+                    <button
+                        v-for="t in tabs"
+                        :key="t.key"
+                        type="button"
+                        class="tab"
+                        :class="{ active: tab === t.key }"
+                        @click="setTab(t.key)"
+                    >
+                        {{ t.label }} ({{ counts[t.key] }})
+                    </button>
+                </div>
             </div>
 
             <div class="content">
@@ -499,58 +499,11 @@ const logout = () => router.post('/logout');
 </template>
 
 <style scoped>
-.patudo-admin-shell {
-    display: flex;
-    min-height: 100vh;
-    background-color: rgba(var(--bs-light-rgb), 0.25);
-    background-image:
-        radial-gradient(circle at 0% 0%, rgba(194, 65, 12, 0.12) 0%, transparent 32%),
-        radial-gradient(circle at 100% 100%, rgba(249, 115, 22, 0.25) 0%, transparent 35%);
-    color: #2e1d14;
-}
-
-.patudo-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.admin-main {
-    flex: 1;
-    min-width: 0;
-    padding: 30px 28px 24px;
-}
-
-.main-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-}
-
-h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    margin: 0;
-}
-
-.admin-user {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-
 .avatar {
     border-radius: 50%;
     background-color: #fed7aa;
     flex-shrink: 0;
     object-fit: cover;
-}
-
-.avatar-admin {
-    width: 34px;
-    height: 34px;
-    border: 1.5px solid #2e1d14;
 }
 
 .avatar-user {
@@ -563,8 +516,9 @@ h1 {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    margin: 22px 0 16px;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
 }
 
 .tabs {
@@ -711,9 +665,9 @@ h1 {
 
 .detail {
     min-width: 0;
-    background-color: #fff;
-    border: 1.5px solid #f97345;
-    border-radius: 18px;
+    background-color: #fffaf3;
+    border: 2px solid var(--patudo-terracota, #c2410c);
+    border-radius: 22px;
     padding: 18px 22px;
 }
 
@@ -923,10 +877,6 @@ textarea:focus-visible {
 }
 
 @media (max-width: 900px) {
-    .admin-main {
-        padding: 24px 18px;
-    }
-
     .toolbar {
         align-items: stretch;
         flex-direction: column;

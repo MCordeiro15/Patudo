@@ -670,15 +670,15 @@ th:first-child {
 }
 
 .type-owner {
-    background: var(--patudo-terracota, #c2410c);
     border-color: var(--patudo-terracota, #c2410c);
+    background: var(--patudo-terracota, #c2410c);
     color: #fff;
 }
 
 .type-petsitter {
-    background: var(--patudo-branco, #fffaf3);
     border-color: var(--patudo-terracota, #c2410c);
-    color: var(--patudo-castanhoDark, #2e1d14);
+    background: #fffaf3;
+    color: var(--patudo-terracota, #c2410c);
 }
 
 .type-admin {
