@@ -247,7 +247,7 @@ onMounted(() => {
             <div v-else-if="bookingId" class="mt-4">
                 <a
                     href="/reservations"
-                    class="btn btn-outline-secondary rounded-pill d-inline-flex align-items-center gap-2"
+                    class="btn btn-outline-primary rounded-pill d-inline-flex align-items-center gap-2"
                 >
                     <ChevronLeft :size="16" />
                     Voltar às reservas

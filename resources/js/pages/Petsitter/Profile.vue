@@ -896,7 +896,7 @@ const saveAvailability = async () => {
                                 </div>
                                 <p v-if="serviceFormError" class="small text-danger" role="alert">{{ serviceFormError }}</p>
                                 <div class="d-flex justify-content-end gap-2">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="savingService" @click="cancelServiceForm">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" :disabled="savingService" @click="cancelServiceForm">
                                         Cancelar
                                     </button>
                                     <button type="submit" class="btn btn-primary btn-sm" :disabled="savingService">
