@@ -1775,7 +1775,7 @@ class ExportedDataSeeder extends Seeder
             }
         }
 
-        // Export Notifications (18 notifications)
+        // Export Notifications (19 notifications)
         if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
             $notificationColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('notifications'));
             $notifications = array (
@@ -1994,6 +1994,18 @@ class ExportedDataSeeder extends Seeder
     'updated_at' => '2026-11-30 12:46:58',
     'booking_id' => NULL,
     'support_ticket_id' => 1,
+  ),
+  18 => 
+  array (
+    'id' => 19,
+    'user_id' => 9,
+    'type' => 'admin_warning',
+    'message' => 'teste',
+    'read_at' => NULL,
+    'created_at' => '2026-12-01 23:38:58',
+    'updated_at' => '2026-12-01 23:38:58',
+    'booking_id' => NULL,
+    'support_ticket_id' => NULL,
   ),
 );
             foreach ($notifications as $notificationData) {
