@@ -102,6 +102,36 @@ test('admin receives the menu counters', function () {
             ->where('adminCounts.open_support', 1));
 });
 
+test('admin receives the URL for their profile photo', function () {
+    $admin = User::factory()->admin()->create();
+    $photo = 'data:image/png;base64,Zm9v';
+    Petsitter::factory()->create([
+        'user_id' => $admin->id,
+        'profile_photo' => $photo,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/users')
+        ->assertInertia(fn (Assert $page) => $page->where(
+            'auth.user.avatar_url',
+            route('users.avatar', [
+                'user' => $admin->id,
+                'v' => substr(md5($photo), 0, 8),
+            ]),
+        ));
+});
+
+test('admin receives the generated avatar when they have no profile photo', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get('/admin/users')
+        ->assertInertia(fn (Assert $page) => $page->where(
+            'auth.user.avatar_url',
+            'https://ui-avatars.com/api/?name='.urlencode($admin->name).'&background=random',
+        ));
+});
+
 test('non admin receives adminCounts as null', function () {
     Petsitter::factory()->create();
     makeTicketForCounts('help', 'open');

@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\UserAvatarController;
 use App\Models\Petsitter;
 use App\Models\SupportTicket;
 use Illuminate\Http\Request;
@@ -46,6 +47,7 @@ class HandleInertiaRequests extends Middleware
         $authUser = $user?->toArray();
         if ($user && $authUser) {
             $authUser['is_petsitter'] = $user->isPetsitter();
+            $authUser['avatar_url'] = UserAvatarController::urlFor($user);
         }
 
         return [

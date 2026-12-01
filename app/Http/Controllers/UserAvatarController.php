@@ -66,16 +66,16 @@ class UserAvatarController extends Controller
     }
 
     /**
-     * URL da foto, ou null se o utilizador não tiver foto. O ?v= muda quando a foto muda, para o browser
+     * URL da foto ou do avatar gerado. O ?v= muda quando a foto muda, para o browser
      * (e o TalkJS) não ficarem com a foto antiga em cache.
-     * Photo URL, or null if the user has no photo. ?v= changes when the photo changes (cache busting).
+     * Photo URL or generated avatar. ?v= changes when the photo changes (cache busting).
      */
-    public static function urlFor(User $user): ?string
+    public static function urlFor(User $user): string
     {
         $photo = self::photoOf($user);
 
         if ($photo === null) {
-            return null;
+            return 'https://ui-avatars.com/api/?name='.urlencode($user->name ?? 'U').'&background=random';
         }
 
         return route('users.avatar', ['user' => $user->id, 'v' => substr(md5($photo), 0, 8)]);
