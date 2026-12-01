@@ -384,7 +384,7 @@ onMounted(() => {
 
             <div class="row g-3">
                 <!-- Lista de candidatos -->
-                <div class="col-lg-4">
+                <div class="col-lg-4 d-flex flex-column">
                     <p v-if="loading" class="text-muted small">A carregar...</p>
                     <p v-else-if="!filtered.length" class="text-muted small">Não existem cuidadores nesta lista.</p>
 
@@ -405,15 +405,15 @@ onMounted(() => {
                         <ChevronRight :size="20" />
                     </button>
 
-                    <div class="verif-deadline mt-3">
+                    <div class="verif-deadline mt-auto pt-3">
                         <strong>Prazo de resposta</strong>
                         <p class="mb-0">Os pedidos devem ser respondidos em até 3 dias úteis.</p>
                     </div>
                 </div>
 
                 <!-- Detalhe -->
-                <div class="col-lg-8">
-                    <section class="verif-detail">
+                <div class="col-lg-8 d-flex flex-column">
+                    <section class="verif-detail mt-auto">
                         <p v-if="!selected" class="text-muted mb-0">Seleciona um cuidador para ver os detalhes.</p>
 
                         <template v-else>
