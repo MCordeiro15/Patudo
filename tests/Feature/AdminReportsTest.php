@@ -225,3 +225,98 @@ test('admin can permanently ban a user without an expiry', function () {
     $this->artisan('users:reactivate-suspended')->assertSuccessful();
     expect($user->fresh()->account_status)->toBe('banned');
 });
+
+test('sending a warning moves an open report to in progress', function () {
+    $admin = User::factory()->admin()->create();
+    $report = createReport(User::factory()->create(), User::factory()->create());
+
+    $this->actingAs($admin)
+        ->postJson("/api/admin/reports/{$report->id}/warning", ['message' => 'Primeiro aviso.'])
+        ->assertCreated();
+
+    expect($report->fresh())
+        ->status->toBe('in_progress')
+        ->claimed_by->toBe($admin->id);
+});
+
+test('admin can suspend the reported user from a report', function (?int $days) {
+    $this->travelTo(now()->startOfSecond());
+    $admin = User::factory()->admin()->create();
+    $reporter = User::factory()->create();
+    $reportedUser = User::factory()->create(['is_petsitter' => true]);
+    Petsitter::factory()->approved()->create(['user_id' => $reportedUser->id]);
+    $active = BookingFactory::new()->create(['petsitter_id' => $reportedUser->id, 'status' => 'approved']);
+    $asOwner = BookingFactory::new()->create(['user_id' => $reportedUser->id, 'status' => 'pending']);
+    $completed = BookingFactory::new()->create(['petsitter_id' => $reportedUser->id, 'status' => 'completed']);
+    $report = createReport($reporter, $reportedUser, 'open', 'Conduta inadequada');
+
+    $this->actingAs($admin)
+        ->postJson("/api/admin/reports/{$report->id}/suspend", [
+            'duration_days' => $days,
+            'reason' => 'Conduta inadequada',
+            'message' => 'A sua conta foi suspensa.',
+            'note' => 'Suspensa pela denúncia.',
+            'notify_reporter' => true,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.status', 'closed')
+        ->assertJsonPath('user.account_status', 'suspended')
+        ->assertJsonPath('cancelled_bookings', 2);
+
+    $reportedUser->refresh();
+    expect($reportedUser->account_status)->toBe('suspended')
+        ->and($reportedUser->suspension_reason)->toBe('Conduta inadequada');
+    $days === null
+        ? expect($reportedUser->suspended_until)->toBeNull()
+        : expect($reportedUser->suspended_until->equalTo(now()->addDays($days)))->toBeTrue();
+
+    expect($active->fresh()->status)->toBe('cancelled')
+        ->and($asOwner->fresh()->status)->toBe('cancelled')
+        ->and($completed->fresh()->status)->toBe('completed');
+    $this->assertDatabaseHas('booking_status_history', ['booking_id' => $active->id, 'new_status' => 'cancelled', 'changed_by' => $admin->id]);
+    $this->assertDatabaseHas('notifications', ['user_id' => $active->user_id, 'type' => 'booking', 'booking_id' => $active->id]);
+    $this->assertDatabaseHas('notifications', ['user_id' => $reportedUser->id, 'type' => 'account_suspended']);
+    $this->assertDatabaseHas('notifications', ['user_id' => $reporter->id, 'type' => 'report_resolved']);
+    $this->assertDatabaseHas('user_notes', ['user_id' => $reportedUser->id, 'note' => 'Suspensa pela denúncia.']);
+
+    // "até nova ordem" não é reativada pelo comando das suspensões expiradas
+    $this->travel(40)->days();
+    $this->artisan('users:reactivate-suspended')->assertSuccessful();
+    expect($reportedUser->fresh()->account_status)->toBe($days === null ? 'suspended' : 'active');
+})->with([[7], [30], [null]]);
+
+test('suspending from a report only notifies the reporter when asked and validates the request', function () {
+    $admin = User::factory()->admin()->create();
+    $reporter = User::factory()->create();
+    $reportedUser = User::factory()->create();
+    $report = createReport($reporter, $reportedUser);
+
+    $this->actingAs($admin)
+        ->postJson("/api/admin/reports/{$report->id}/suspend", ['duration_days' => 3, 'reason' => '', 'message' => ''])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['duration_days', 'reason', 'message']);
+
+    $this->postJson("/api/admin/reports/{$report->id}/suspend", [
+        'duration_days' => 7,
+        'reason' => 'Fraude',
+        'message' => 'Conta suspensa.',
+        'notify_reporter' => false,
+    ])->assertOk();
+    $this->assertDatabaseMissing('notifications', ['user_id' => $reporter->id, 'type' => 'report_resolved']);
+
+    $archived = createReport($reporter, User::factory()->create(), 'archived');
+    $this->postJson("/api/admin/reports/{$archived->id}/suspend", ['reason' => 'Fraude', 'message' => 'Conta suspensa.'])
+        ->assertUnprocessable();
+
+    $banned = createReport($reporter, User::factory()->create(['account_status' => 'banned']));
+    $this->postJson("/api/admin/reports/{$banned->id}/suspend", ['reason' => 'Fraude', 'message' => 'Conta suspensa.'])
+        ->assertConflict();
+
+    $help = SupportTicket::create(['user_id' => $reporter->id, 'subject' => 'Ajuda', 'description' => 'x', 'type' => 'help', 'status' => 'open']);
+    $this->postJson("/api/admin/reports/{$help->id}/suspend", ['reason' => 'Fraude', 'message' => 'Conta suspensa.'])
+        ->assertNotFound();
+
+    $this->actingAs($reporter)
+        ->postJson("/api/admin/reports/{$report->id}/suspend", ['reason' => 'Fraude', 'message' => 'Conta suspensa.'])
+        ->assertForbidden();
+});

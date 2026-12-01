@@ -51,102 +51,6 @@ interface ReportDetails extends Omit<AdminReport, 'reported_user'> {
     reported_user: ReportedUserDetails | null;
 }
 
-// ---------- DADOS DE TESTE (só para ver o aspeto da página) ----------
-// Pôr a false (e apagar este bloco) quando o back-end tiver denúncias reais.
-const USE_MOCK_DATA = true;
-
-const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
-
-const mockPeople: ReportUser[] = [
-    { id: 11, name: 'Marta Figueiredo', email: 'marta.figueiredo@example.com', type: 'owner', location: 'Ponta Delgada' },
-    { id: 12, name: 'João Medeiros', email: 'joao.medeiros@example.com', type: 'petsitter', location: 'Ribeira Grande' },
-    { id: 13, name: 'Beatriz Almeida', email: 'beatriz.almeida@example.com', type: 'owner', location: 'Lagoa' },
-    { id: 14, name: 'Rui Cabral', email: 'rui.cabral@example.com', type: 'petsitter', location: 'Ponta Delgada' },
-    { id: 15, name: 'Inês Tavares', email: 'ines.tavares@example.com', type: 'owner', location: 'Vila Franca do Campo' },
-    { id: 16, name: 'Duarte Pacheco', email: 'duarte.pacheco@example.com', type: 'petsitter', location: 'Nordeste' },
-    { id: 17, name: 'Sofia Raposo', email: 'sofia.raposo@example.com', type: 'owner', location: 'Povoação' },
-    { id: 18, name: 'Tiago Furtado', email: 'tiago.furtado@example.com', type: 'petsitter', location: 'Lagoa' },
-];
-
-const mockSubjects: { subject: string; description: string }[] = [
-    { subject: 'Conduta inadequada', description: 'O cuidador usou linguagem ofensiva no chat depois de eu cancelar a reserva com antecedência.' },
-    { subject: 'Informação falsa', description: 'As fotografias do anúncio não são do espaço onde o meu cão ficou alojado.' },
-    { subject: 'Mensagens indesejadas', description: 'Continua a enviar-me mensagens depois de eu lhe pedir para parar de me contactar.' },
-    { subject: 'Cuidador não apareceu', description: 'O cuidador não compareceu na hora combinada e deixou de responder às mensagens durante todo o dia.' },
-    { subject: 'Pagamento fora da plataforma', description: 'Pediu-me para pagar por transferência bancária direta, fora do Patudo, com a promessa de um desconto.' },
-    { subject: 'Animal devolvido com ferimentos', description: 'O meu gato voltou com uma pata magoada e o cuidador não me avisou de nada durante a estadia.' },
-];
-
-// idade (em horas) e estado de cada denúncia de teste
-const mockSeeds: { hours: number; status: ReportStatus }[] = [
-    { hours: 3, status: 'open' },
-    { hours: 30, status: 'open' },
-    { hours: 55, status: 'open' },
-    { hours: 80, status: 'in_progress' },
-    { hours: 120, status: 'in_progress' },
-    { hours: 20, status: 'closed' },
-    { hours: 70, status: 'closed' },
-    { hours: 300, status: 'closed' },
-    { hours: 400, status: 'archived' },
-];
-
-const mockReports = ref<ReportDetails[]>(
-    mockSeeds.map((seed, index) => {
-        const subject = mockSubjects[index % mockSubjects.length];
-        return {
-            id: 241 - index,
-            subject: subject.subject,
-            description: subject.description,
-            status: seed.status,
-            created_at: hoursAgo(seed.hours),
-            updated_at: hoursAgo(seed.hours / 2),
-            reporter: mockPeople[(index * 2) % mockPeople.length],
-            reported_user: mockPeople[(index * 2 + 1) % mockPeople.length],
-        };
-    }),
-);
-
-const mockDelay = () => new Promise<void>((resolve) => setTimeout(resolve, 250));
-
-// o mesmo que ReportsController::index para um separador da API ("open" inclui "in_progress")
-const mockFetchReports = async (apiTab: 'open' | 'closed'): Promise<AdminReport[]> => {
-    await mockDelay();
-    const statuses: ReportStatus[] = apiTab === 'open' ? ['open', 'in_progress'] : ['closed'];
-    return mockReports.value.filter((report) => statuses.includes(report.status));
-};
-
-// o mesmo que ReportsController::show (reservas, avaliações e denúncias anteriores do denunciado)
-const mockFetchDetails = async (reportId: number): Promise<ReportDetails> => {
-    await mockDelay();
-    const report = mockReports.value.find((item) => item.id === reportId);
-    if (!report) throw new Error('Denúncia não encontrada.');
-    const reportedUser = report.reported_user;
-    if (!reportedUser) return report;
-
-    const previousReports = mockReports.value.filter(
-        (item) => item.reported_user?.id === reportedUser.id && item.id !== report.id,
-    );
-    return {
-        ...report,
-        reported_user: {
-            ...reportedUser,
-            bookings: Array.from({ length: 4 + (reportedUser.id % 11) }),
-            reviews: [{ star_rating: 5 }, { star_rating: 4 }, { star_rating: 4.5 }, { star_rating: 3.5 }],
-            previous_reports: previousReports,
-        },
-    };
-};
-
-const mockPost = async (url: string) => {
-    await mockDelay();
-    const statusMatch = url.match(/reports\/(\d+)\/(archive|close)$/);
-    if (!statusMatch) return;
-    const report = mockReports.value.find((item) => item.id === Number(statusMatch[1]));
-    if (!report) return;
-    report.status = statusMatch[2] === 'close' ? 'closed' : 'archived';
-    report.updated_at = new Date().toISOString();
-};
-
 // ---------- API ----------
 function getXsrf(): string {
     const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
@@ -175,8 +79,6 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 
 // POST com cookie CSRF; devolve um erro com a mensagem da API quando falha
 async function postJson(url: string, body: Record<string, unknown>) {
-    if (USE_MOCK_DATA) return mockPost(url);
-
     await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
     const response = await apiFetch(url, { method: 'POST', body: JSON.stringify(body) });
     if (!response.ok) throw new Error(await readErrorMessage(response, 'Não foi possível concluir a ação'));
@@ -297,8 +199,6 @@ const resolvedThisWeek = computed(
 
 // GET /api/admin/reports (a API junta "open" e "in_progress" no separador "open")
 const fetchReports = async (apiTab: 'open' | 'closed'): Promise<AdminReport[]> => {
-    if (USE_MOCK_DATA) return mockFetchReports(apiTab);
-
     const params = new URLSearchParams({ tab: apiTab, per_page: '100' });
     const response = await apiFetch(`/api/admin/reports?${params}`);
     if (!response.ok) throw new Error(`Erro ${response.status}`);
@@ -347,16 +247,10 @@ const selectReport = async (report: AdminReport) => {
     resetActionForms();
 
     try {
-        let reportDetails: ReportDetails;
-        if (USE_MOCK_DATA) {
-            reportDetails = await mockFetchDetails(report.id);
-        } else {
-            const response = await apiFetch(`/api/admin/reports/${report.id}`);
-            if (!response.ok) throw new Error(await readErrorMessage(response, 'Não foi possível carregar os detalhes'));
-            const json: { data: ReportDetails } = await response.json();
-            reportDetails = json.data;
-        }
-        if (current === detailsRequestId) details.value = reportDetails;
+        const response = await apiFetch(`/api/admin/reports/${report.id}`);
+        if (!response.ok) throw new Error(await readErrorMessage(response, 'Não foi possível carregar os detalhes'));
+        const json: { data: ReportDetails } = await response.json();
+        if (current === detailsRequestId) details.value = json.data;
     } catch (cause) {
         if (current === detailsRequestId) detailsError.value = (cause as Error).message;
     } finally {
@@ -387,7 +281,7 @@ const performAction = async (work: () => Promise<void>, successMessage = '') => 
     try {
         await work();
         await loadReports();
-        if (!USE_MOCK_DATA) void router.reload({ only: ['adminCounts'] });
+        void router.reload({ only: ['adminCounts'] });
         actionSuccess.value = successMessage;
     } catch (cause) {
         actionError.value = (cause as Error).message;
@@ -416,9 +310,10 @@ const archiveReport = (report: AdminReport) =>
     performAction(async () => {
         await postJson(`/api/admin/reports/${report.id}/archive`, { note: internalNote.value.trim() || undefined });
         resetActionForms();
-    });
+    }, 'Denúncia arquivada.');
 
-// POST /api/admin/reports/{id}/warning: aviso ao utilizador denunciado (a nota interna vai junto)
+// POST /api/admin/reports/{id}/warning: aviso ao utilizador denunciado (a nota interna vai junto);
+// uma denúncia aberta passa a "Em análise"
 const sendWarning = (report: AdminReport) => {
     if (!warningMessage.value.trim()) return Promise.resolve();
     return performAction(async () => {
@@ -430,19 +325,20 @@ const sendWarning = (report: AdminReport) => {
     }, 'Aviso enviado ao utilizador denunciado.');
 };
 
-// POST /api/admin/users/{id}/suspend e depois /api/admin/reports/{id}/close (a denúncia fica resolvida)
+// POST /api/admin/reports/{id}/suspend: suspende o denunciado (sem duração = até nova ordem), cancela as
+// reservas ativas dele, resolve a denúncia e, se pedido, avisa o denunciante
 const suspendAccount = (report: AdminReport, reportedUser: ReportUser) => {
     if (!suspensionForm.reason.trim() || !suspensionForm.message.trim()) return Promise.resolve();
     return performAction(async () => {
-        await postJson(`/api/admin/users/${reportedUser.id}/suspend`, {
+        await postJson(`/api/admin/reports/${report.id}/suspend`, {
             duration_days: suspensionForm.duration_days,
             reason: suspensionForm.reason.trim(),
             message: suspensionForm.message.trim(),
             note: internalNote.value.trim() || undefined,
+            notify_reporter: suspensionForm.notify_reporter,
         });
-        await postJson(`/api/admin/reports/${report.id}/close`, {});
         resetActionForms();
-    });
+    }, `Conta de ${reportedUser.name} suspensa e denúncia resolvida.`);
 };
 
 const canSubmitSuspension = computed(
