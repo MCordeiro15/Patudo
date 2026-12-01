@@ -169,6 +169,7 @@ Route::middleware(['auth:sanctum', 'can:admin', EnsureAccountActive::class])->pr
     Route::post('/reports/{report}/archive', [AdminReportsController::class, 'archive'])->name('reports.archive');
     Route::post('/reports/{report}/close', [AdminReportsController::class, 'close'])->name('reports.close');
     Route::post('/reports/{report}/warning', [AdminReportsController::class, 'sendWarning'])->name('reports.warning');
+    Route::post('/reports/{report}/suspend', [AdminReportsController::class, 'suspend'])->name('reports.suspend');
     Route::get('/users/export', [AdminUserController::class, 'export'])->name('users.export');
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}/notes', [AdminUserController::class, 'notes'])->name('users.notes.index');
