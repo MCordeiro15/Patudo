@@ -87,6 +87,20 @@ test('creating a service validates type and price', function () {
         ->assertUnprocessable()->assertJsonValidationErrors(['price']);
 });
 
+test('creating a service enforces the petsitter price range and message', function () {
+    $petsitter = Petsitter::factory()->approved()->create();
+    $url = "/api/petsitters/{$petsitter->user_id}/services";
+    $message = 'O preço por dia tem de estar entre 5 € e 200 €.';
+
+    foreach ([0, 4.99, 200.01, 99999999] as $price) {
+        $this->actingAs($petsitter->user)->postJson($url, [
+            'type' => 'serviço '.$price,
+            'price' => $price,
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.price.0', $message);
+    }
+});
+
 test('another user cannot create a service for a petsitter', function () {
     $petsitter = Petsitter::factory()->approved()->create();
     $other = User::factory()->create();
@@ -131,6 +145,41 @@ test('petsitter can update the price of their service', function () {
 
     $this->actingAs($petsitter->user)->putJson("/api/services/{$service->id}", ['type' => 'passeio', 'price' => 13])
         ->assertOk();
+});
+
+test('updating a service enforces the petsitter price range and message', function () {
+    $petsitter = Petsitter::factory()->approved()->create();
+    $service = PetsitterService::create(['petsitter_id' => $petsitter->user_id, 'type' => 'passeio', 'price' => 10]);
+    $message = 'O preço por dia tem de estar entre 5 € e 200 €.';
+
+    foreach ([0, 4.99, 200.01, 99999999] as $price) {
+        $this->actingAs($petsitter->user)->patchJson("/api/services/{$service->id}", [
+            'price' => $price,
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.price.0', $message);
+    }
+
+    $this->assertDatabaseHas('petsitter_services', ['id' => $service->id, 'price' => 10]);
+});
+
+test('migration normalizes existing service prices to the allowed range', function () {
+    $petsitter = Petsitter::factory()->approved()->create();
+    $belowMinimum = PetsitterService::create([
+        'petsitter_id' => $petsitter->user_id,
+        'type' => 'serviço abaixo',
+        'price' => 0,
+    ]);
+    $aboveMaximum = PetsitterService::create([
+        'petsitter_id' => $petsitter->user_id,
+        'type' => 'serviço acima',
+        'price' => 999999.99,
+    ]);
+
+    $migration = require database_path('migrations/2026_12_02_150000_normalize_petsitter_service_prices.php');
+    $migration->up();
+
+    expect((float) $belowMinimum->fresh()->price)->toBe(5.0)
+        ->and((float) $aboveMaximum->fresh()->price)->toBe(200.0);
 });
 
 test('admin can update a service for any petsitter', function () {

@@ -47,6 +47,12 @@ class Petsitter extends Model
 
     public const MAX_PRICE_PER_DAY = 200;
 
+    /** Mensagem partilhada para preços fora do intervalo permitido. / Shared message for prices outside the allowed range. */
+    public static function priceRangeMessage(): string
+    {
+        return 'O preço por dia tem de estar entre '.self::MIN_PRICE_PER_DAY.' € e '.self::MAX_PRICE_PER_DAY.' €.';
+    }
+
     /* `approval_status` is not in `$fillable`.
      Only an administrator should be able to change it, and it should not be possible to submit it via a form.
      `average_rating` is calculated automatically by `refreshAverageRating()`. */

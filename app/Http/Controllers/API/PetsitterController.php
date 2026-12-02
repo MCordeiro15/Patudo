@@ -284,8 +284,7 @@ class PetsitterController extends Controller
         return [
             'price_per_day.required' => 'Indica o preço por dia.',
             'price_per_day.numeric' => 'O preço tem de ser um número.',
-            'price_per_day.between' => 'O preço por dia tem de estar entre '.Petsitter::MIN_PRICE_PER_DAY
-                .' € e '.Petsitter::MAX_PRICE_PER_DAY.' €.',
+            'price_per_day.between' => Petsitter::priceRangeMessage(),
             'service.required' => 'Escreve o teu serviço.',
             'service.max' => 'O serviço pode ter no máximo 50 caracteres.',
         ];
