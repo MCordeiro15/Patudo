@@ -264,9 +264,6 @@ const canPost = computed(
     () => isOwnProfile.value && petsitter.value?.approval_status === 'approved',
 );
 
-function navigateToMyProfile() {
-    window.location.href = '/petsitters/profile';
-}
 
 // Carrega as publicações do petsitter a partir da API.
 // Loads the petsitter's posts from the API.
@@ -674,13 +671,6 @@ const saveAvailability = async () => {
 
                 <div class="d-flex align-items-center gap-3">
                     <HeaderNotificationsChat />
-                    <button
-                        type="button"
-                        class="text-dark p-0 border-0 bg-transparent"
-                        @click="navigateToMyProfile()"
-                    >
-                        <UserRound :size="25" />
-                    </button>
                     <Link
                         href="/logout"
                         method="post"

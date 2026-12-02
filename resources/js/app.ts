@@ -4,6 +4,7 @@ import { createInertiaApp, router } from '@inertiajs/vue3';
 import { initializeTheme } from '@/composables/useAppearance';
 import { loadUser } from '@/composables/useAuth';
 import AppLayout from '@/layouts/AppLayout.vue';
+import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import '../css/app.css';
@@ -15,11 +16,17 @@ if (typeof window !== 'undefined') {
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
         const response = await originalFetch(input, init);
 
-        if (response.status === 403 && !window.location.pathname.startsWith('/support')) {
+        if (
+            response.status === 403 &&
+            !window.location.pathname.startsWith('/support')
+        ) {
             const responseUrl = new URL(response.url, window.location.origin);
 
             if (responseUrl.pathname.startsWith('/api/')) {
-                const error = await response.clone().json().catch(() => null);
+                const error = await response
+                    .clone()
+                    .json()
+                    .catch(() => null);
 
                 if (error?.account_status === 'suspended') {
                     window.location.replace('/support');
@@ -45,7 +52,8 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'Homepage':
-            case name.startsWith('auth/'):
+            case name === 'auth/Login':
+            case name === 'auth/Register':
             case name === 'Petsitter/SearchPetsitter':
             case name === 'Petsitter/PublicSearchPetsitter':
             case name === 'Petsitter/Favorites':
@@ -61,8 +69,10 @@ void createInertiaApp({
             case name === 'SupportTicket':
             case name.startsWith('Admin/'):
                 return null;
+            case name.startsWith('auth/'):
+                return AuthLayout;
             case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
+                return SettingsLayout;
             default:
                 return AppLayout;
         }
@@ -90,4 +100,3 @@ initializeFlashToast();
 // Load the authenticated user once on app initialization so all pages
 // have access to the session data without repeating the request.
 void loadUser();
-

@@ -8,9 +8,10 @@
 import '@talkjs/web-components';
 import '@talkjs/web-components/default.css';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { Bell, LogOut, MessageCircle, UserRound } from '@lucide/vue';
+import { Bell, LogOut, MessageCircle } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
+import AccountSettingsMenu from '@/components/AccountSettingsMenu.vue';
 import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
 import { useChat } from '@/composables/useChat';
 import { useInitials } from '@/composables/useInitials';
@@ -130,9 +131,7 @@ onMounted(async () => {
                             {{ unreadCount > 9 ? '9+' : unreadCount }}
                         </span>
                     </button>
-                    <a href="/profile" class="text-dark">
-                        <UserRound :size="25" />
-                    </a>
+                    <AccountSettingsMenu />
                     <Link
                         href="/logout"
                         method="post"

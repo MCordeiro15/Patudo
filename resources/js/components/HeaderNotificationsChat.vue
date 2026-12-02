@@ -2,6 +2,7 @@
 import { usePage } from '@inertiajs/vue3';
 import { Bell, MessageCircle } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
+import AccountSettingsMenu from '@/components/AccountSettingsMenu.vue';
 import { useChat } from '@/composables/useChat';
 import { useNotifications } from '@/composables/useNotifications';
 import ModalNotifications from '@/pages/Modals/ModalNotifications.vue';
@@ -27,7 +28,9 @@ onMounted(() => {
     <a
         href="/messages"
         class="text-dark position-relative"
-        :aria-label="totalUnread > 0 ? `Mensagens, ${totalUnread} por ler` : 'Mensagens'"
+        :aria-label="
+            totalUnread > 0 ? `Mensagens, ${totalUnread} por ler` : 'Mensagens'
+        "
     >
         <MessageCircle :size="25" />
         <span
@@ -41,7 +44,11 @@ onMounted(() => {
     <button
         type="button"
         class="text-dark bg-transparent border-0 p-0 position-relative"
-        :aria-label="unreadCount > 0 ? `Notificações, ${unreadCount} por ler` : 'Notificações'"
+        :aria-label="
+            unreadCount > 0
+                ? `Notificações, ${unreadCount} por ler`
+                : 'Notificações'
+        "
         @click="showNotifications = true"
     >
         <Bell :size="25" />
@@ -53,5 +60,9 @@ onMounted(() => {
             {{ unreadCount > 9 ? '9+' : unreadCount }}
         </span>
     </button>
-    <ModalNotifications :show="showNotifications" @close="showNotifications = false" />
+    <AccountSettingsMenu />
+    <ModalNotifications
+        :show="showNotifications"
+        @close="showNotifications = false"
+    />
 </template>

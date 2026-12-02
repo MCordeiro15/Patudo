@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { CirclePlus, LogOut, Pencil, UserRound } from '@lucide/vue';
+import { CirclePlus, LogOut, Pencil } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
@@ -279,12 +279,6 @@ onMounted(() => {
 
                 <div class="d-flex align-items-center gap-3">
                     <HeaderNotificationsChat />
-                    <button
-                        type="button"
-                        class="text-dark p-0 border-0 bg-transparent"
-                    >
-                        <UserRound :size="25" />
-                    </button>
                     <Link
                         href="/logout"
                         method="post"

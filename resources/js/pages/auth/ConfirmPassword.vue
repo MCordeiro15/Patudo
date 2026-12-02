@@ -16,24 +16,24 @@ import PasskeyVerify from '@/components/PasskeyVerify.vue';
 
 defineOptions({
     layout: {
-        title: 'Confirm password',
+        title: 'Confirmar password',
         description:
-            'This is a secure area of the application. Please confirm your password before continuing.',
+            'Esta é uma área segura. Confirma a tua password para continuares.',
     },
 });
 </script>
 
 <template>
-    <Head title="Confirm password" />
+    <Head title="Confirmar password" />
 
     <PasskeyVerify
         :routes="{
             options: confirmOptions(),
             submit: confirmStore(),
         }"
-        label="Confirm with passkey"
-        loading-label="Confirming..."
-        separator="Or confirm with password"
+        label="Confirmar com passkey"
+        loading-label="A confirmar..."
+        separator="Ou confirma com password"
     />
 
     <Form
@@ -63,7 +63,7 @@ defineOptions({
                     data-test="confirm-password-button"
                 >
                     <Spinner v-if="processing" />
-                    Confirm password
+                    Confirmar password
                 </Button>
             </div>
         </div>

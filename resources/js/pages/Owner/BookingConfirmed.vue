@@ -130,12 +130,6 @@ onMounted(() => {
 
                 <div class="d-flex align-items-center gap-3">
                     <HeaderNotificationsChat />
-                    <button
-                        type="button"
-                        class="text-dark p-0 border-0 bg-none"
-                    >
-                        <UserRound :size="25" />
-                    </button>
                     <Link
                         href="/logout"
                         method="post"

@@ -8,7 +8,6 @@ import {
     MapPin,
     SlidersHorizontal,
     Star,
-    UserRound,
 } from '@lucide/vue';
 import { ref, onMounted } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
@@ -47,10 +46,6 @@ const loading = ref(true);
 
 function navigateToProfile(userId: number) {
     window.location.href = `/petsitters/${userId}`;
-}
-
-function navigateToMyProfile() {
-    window.location.href = '/petsitters/profile';
 }
 
 function goToLogin() {
@@ -256,13 +251,6 @@ onMounted(() => {
 
                     <div class="d-flex align-items-center gap-3">
                         <HeaderNotificationsChat />
-                        <button
-                            type="button"
-                            class="text-dark p-0 border-0 bg-transparent"
-                            @click="navigateToMyProfile()"
-                        >
-                            <UserRound :size="25" />
-                        </button>
                     </div>
                 </nav>
 
@@ -402,11 +390,11 @@ onMounted(() => {
 
                                 <button
                                     type="button"
-                                    class="btn btn-link text-dark fs-5 p-0 cursor-pointer"
+                                    class="btn btn-outline-primary rounded-pill d-inline-flex align-items-center gap-2 px-4 py-2 fw-semibold"
                                     @click="navigateToProfile(petsitter.user_id)"
                                 >
                                     Ver perfil
-                                    <ChevronRight :size="24" />
+                                    <ChevronRight :size="20" />
                                 </button>
                             </div>
                         </article>
@@ -552,11 +540,11 @@ onMounted(() => {
 
                                 <button
                                     type="button"
-                                    class="btn btn-link text-dark fs-5 p-0 cursor-pointer"
+                                    class="btn btn-outline-primary rounded-pill d-inline-flex align-items-center gap-2 px-4 py-2 fw-semibold"
                                     @click="navigateToProfile(petsitter.user_id)"
                                 >
                                     Ver perfil
-                                    <ChevronRight :size="24" />
+                                    <ChevronRight :size="20" />
                                 </button>
                             </div>
                         </article>

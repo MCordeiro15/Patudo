@@ -17,6 +17,14 @@ test('profile page is displayed', function () {
     $response->assertOk();
 });
 
+test('appearance route redirects to the unified profile settings page', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('appearance.edit'))
+        ->assertRedirect(route('profile.edit'));
+});
+
 test('profile information can be updated', function () {
     $user = User::factory()->create();
 

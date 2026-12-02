@@ -56,10 +56,6 @@ function formatAnimalTag(animal: string): string {
 const favourites = ref<FavoritePetsitter[]>([]);
 const feedback = ref('');
 
-function navigateToMyProfile() {
-    window.location.href = '/petsitters/profile';
-}
-
 const logout = () => {
     router.post('/logout');
 };
@@ -123,13 +119,6 @@ onMounted(() => {
 
                     <div class="d-flex align-items-center gap-3 ms-auto">
                         <HeaderNotificationsChat />
-                        <button
-                            type="button"
-                            class="text-dark p-0 border-0 bg-transparent"
-                            @click="navigateToMyProfile()"
-                        >
-                            <UserRound :size="25" />
-                        </button>
                         <button
                             type="button"
                             class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3"

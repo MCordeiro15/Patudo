@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { LogOut, UserRound } from '@lucide/vue';
+import { LogOut } from '@lucide/vue';
 import { computed } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
@@ -35,9 +35,6 @@ const showOwnerNavigation = computed(() => !viewerIsPetsitter.value || page.prop
 
                 <div class="d-flex align-items-center gap-3">
                     <HeaderNotificationsChat />
-                    <a href="/profile" class="text-dark" aria-label="Perfil">
-                        <UserRound :size="25" />
-                    </a>
                     <Link
                         href="/logout"
                         method="post"

@@ -283,13 +283,6 @@ const displayMemberSince = computed(() =>
                     <div class="d-flex align-items-center gap-3">
                         <HeaderNotificationsChat />
                         <Link
-                            href="/profile"
-                            class="text-dark p-0 border-0 bg-transparent"
-                            aria-label="Abrir o meu perfil"
-                        >
-                            <UserRound :size="25" />
-                        </Link>
-                        <Link
                             href="/logout"
                             method="post"
                             as="button"

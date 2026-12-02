@@ -476,10 +476,6 @@ onMounted(() => {
                 <div class="booking-actions d-flex align-items-center gap-3">
                     <HeaderNotificationsChat />
 
-                    <Link href="/profile" class="text-dark p-0 border-0 bg-transparent" aria-label="Perfil" title="Perfil">
-                        <UserRound :size="25" />
-                    </Link>
-
                     <Link
                         href="/logout"
                         method="post"
