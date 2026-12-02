@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class AnimalController extends Controller
 {
@@ -38,13 +39,14 @@ class AnimalController extends Controller
     public function store(Request $request): JsonResponse
     {
         Gate::authorize('create', Animal::class);
+        $this->normalizeSize($request);
 
         $data = $request->validate([
             'user_id' => 'sometimes|exists:users,id',
             'name' => ['required', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'species' => 'required|string|max:255',
             'breed' => ['required', 'string', 'max:255', 'regex:/^[^\p{N}]+$/u'],
-            'size' => 'required|string|max:255',
+            'size' => ['required', 'string', Rule::in(Animal::SIZES)],
             'special_needs' => 'nullable|string',
             'aggression' => 'nullable|string|max:255',
             'medication' => 'nullable|string',
@@ -52,7 +54,7 @@ class AnimalController extends Controller
             'photo' => $this->photoRule($request),
             'weight' => 'nullable|numeric|min:0|max:999.99',
             'age' => 'nullable|integer|min:0|max:40',
-        ]);
+        ], $this->sizeMessages());
 
         $data = $this->withPhotoAsDataUri($request, $data);
 
@@ -83,13 +85,14 @@ class AnimalController extends Controller
     public function update(Request $request, Animal $animal): Responsable
     {
         Gate::authorize('update', $animal);
+        $this->normalizeSize($request);
 
         $data = $request->validate([
             'user_id' => 'sometimes|exists:users,id',
             'name' => ['sometimes', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'species' => 'sometimes|string|max:255',
             'breed' => ['sometimes', 'string', 'max:255', 'regex:/^[^\p{N}]+$/u'],
-            'size' => 'sometimes|string|max:255',
+            'size' => ['sometimes', 'string', Rule::in(Animal::SIZES)],
             'special_needs' => 'nullable|string',
             'aggression' => 'nullable|string|max:255',
             'medication' => 'nullable|string',
@@ -97,7 +100,7 @@ class AnimalController extends Controller
             'photo' => $this->photoRule($request),
             'weight' => 'nullable|numeric|min:0|max:999.99',
             'age' => 'nullable|integer|min:0|max:40',
-        ]);
+        ], $this->sizeMessages());
 
         $data = $this->withPhotoAsDataUri($request, $data);
 
@@ -129,6 +132,20 @@ class AnimalController extends Controller
      *
      * @return array<int, string>
      */
+    /** "Medium" ou " small " passam a "medium"/"small" antes da validação (o petsitter guarda os portes em minúsculas). */
+    private function normalizeSize(Request $request): void
+    {
+        if (is_string($request->input('size'))) {
+            $request->merge(['size' => strtolower(trim($request->input('size')))]);
+        }
+    }
+
+    /** @return array<string, string> */
+    private function sizeMessages(): array
+    {
+        return ['size.in' => 'O porte tem de ser pequeno, médio ou grande.'];
+    }
+
     private function photoRule(Request $request): array
     {
         return $request->hasFile('photo')

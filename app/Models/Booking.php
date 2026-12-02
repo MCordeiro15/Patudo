@@ -74,7 +74,7 @@ class Booking extends Model
             'animal_bookings',
             'booking_id',
             'animal_id'
-        );
+        )->withTrashed(); // o histórico da reserva mantém os animais que o dono entretanto apagou
     }
 
     /**

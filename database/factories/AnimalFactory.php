@@ -29,7 +29,8 @@ class AnimalFactory extends Factory
             'name' => fake()->firstName(),
             'species' => fake()->randomElement(['Dog', 'Cat', 'Bird', 'Rabbit']),
             'breed' => fake()->word(),
-            'size' => fake()->randomElement(['Small', 'Medium', 'Large']),
+            // "small" é aceite por qualquer petsitter da factory (accepted_sizes small e medium); outro porte passa-se no create()
+            'size' => 'small',
             'special_needs' => fake()->optional()->sentence(),
             'aggression' => fake()->optional()->randomElement(['Nenhuma', 'Baixa', 'Média', 'Alta']),
             'medication' => fake()->optional()->sentence(),
