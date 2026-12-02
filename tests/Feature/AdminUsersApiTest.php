@@ -28,6 +28,29 @@ test('admin user list is paginated in groups of eight and supports search and fi
         ->assertJsonPath('data.0.id', $target->id);
 });
 
+test('admin user list includes custom photos and a generated avatar when no photo exists', function () {
+    $admin = User::factory()->admin()->create();
+    $photo = 'data:image/png;base64,YQ==';
+    $withPhoto = User::factory()->create([
+        'name' => 'Pessoa com Foto',
+        'avatar' => $photo,
+    ]);
+    $withoutPhoto = User::factory()->create([
+        'name' => 'Pessoa sem Foto',
+        'avatar' => null,
+    ]);
+
+    $users = collect($this->actingAs($admin)->getJson('/api/admin/users')->assertOk()->json('data'));
+
+    expect($users->firstWhere('id', $withPhoto->id)['avatar_url'])
+        ->toBe(route('users.avatar', [
+            'user' => $withPhoto->id,
+            'v' => substr(md5($photo), 0, 8),
+        ]))
+        ->and($users->firstWhere('id', $withoutPhoto->id)['avatar_url'])
+        ->toBe('https://ui-avatars.com/api/?name=Pessoa+sem+Foto&background=random');
+});
+
 test('admin can export the filtered user list as csv', function () {
     $admin = User::factory()->admin()->create();
     $target = User::factory()->create([

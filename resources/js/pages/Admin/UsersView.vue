@@ -11,6 +11,7 @@ interface AdminUser {
     id: number;
     name: string;
     email: string;
+    avatar_url: string;
     location: string | null;
     type: UserType;
     account_status: AccountStatus;
@@ -52,9 +53,6 @@ const statusIcon = { active: Check, pending: Clock, suspended: X, banned: X };
 const shortDate: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
 
 // ---------- Helpers ----------
-const initials = (name: string) =>
-    name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || '?';
-
 function formatDate(value?: string | null, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }) {
     if (!value) return '—';
     const date = new Date(value);
@@ -258,7 +256,7 @@ onUnmounted(() => clearTimeout(searchTimer));
                             <tr v-for="u in users" :key="u.id" class="user-row">
                                 <td>
                                     <div class="user-cell">
-                                        <span class="avatar">{{ initials(u.name) }}</span>
+                                        <img :src="u.avatar_url" :alt="`Foto de perfil de ${u.name}`" class="avatar" loading="lazy" />
                                         <span class="user-copy">
                                             <strong>{{ u.name }}</strong>
                                             <small>{{ u.email }}</small>
@@ -623,18 +621,14 @@ th:first-child {
 }
 
 .avatar {
-    display: inline-flex;
+    display: block;
     width: 34px;
     height: 34px;
     flex: 0 0 34px;
-    align-items: center;
-    justify-content: center;
     border: 1.5px solid var(--line);
     border-radius: 50%;
     background: var(--avatar-bg);
-    color: var(--patudo-castanhoDark, #2e1d14);
-    font-size: 0.663rem;
-    font-weight: 700;
+    object-fit: cover;
 }
 
 .user-copy {

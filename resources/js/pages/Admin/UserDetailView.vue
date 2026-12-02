@@ -19,6 +19,7 @@ interface AdminUser {
     id: number;
     name: string;
     email: string;
+    avatar_url: string;
     phone: string | null;
     location: string | null;
     type: UserType;
@@ -94,9 +95,6 @@ const fields: { key: 'reason' | 'message' | 'note'; label: string; rows: number;
 const isCurrentPage = (href: string) => page.url.startsWith(href);
 const menuCounts = computed(() => (page.props.adminCounts ?? {}) as Record<string, number>);
 const badgeCount = (key?: string) => (key ? (menuCounts.value[key] ?? 0) : 0);
-
-const initials = (name: string) =>
-    name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || '?';
 
 function formatDate(value?: string | null) {
     if (!value) return '—';
@@ -309,7 +307,7 @@ onUnmounted(() => { requestId++; });
 
             <template v-else-if="user">
                 <section class="card profile-card">
-                    <span class="profile-avatar" aria-hidden="true">{{ initials(user.name) }}</span>
+                    <img :src="user.avatar_url" :alt="`Foto de perfil de ${user.name}`" class="profile-avatar" />
                     <div class="profile-copy">
                         <h1>{{ user.name }}</h1>
                         <p class="profile-email">{{ user.email }}</p>
@@ -507,8 +505,7 @@ onUnmounted(() => { requestId++; });
     border: 1.5px solid var(--patudo-castanhoDark, #2e1d14);
     border-radius: 50%;
     background: #f9d7ae;
-    font-size: 1.2rem;
-    font-weight: 700;
+    object-fit: cover;
 }
 
 .profile-copy {
