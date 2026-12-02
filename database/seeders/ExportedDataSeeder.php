@@ -147,6 +147,15 @@ class ExportedDataSeeder extends Seeder
       'created_at' => '2026-12-02 15:51:14',
       'updated_at' => '2026-12-02 15:51:14',
     ),
+    8 => 
+    array (
+      'id' => 9,
+      'support_ticket_id' => 2,
+      'user_id' => 18,
+      'body' => 'alo alo tudo ok?',
+      'created_at' => '2026-12-02 15:55:17',
+      'updated_at' => '2026-12-02 15:55:17',
+    ),
   ),
   'user_notes' => 
   array (
