@@ -63,8 +63,10 @@ class UserController extends Controller
     public function show(Request $request, User $user)
     {
         $data = (new AdminUserResource($user))->resolve($request);
+        $data['animals'] = $user->animals()
+            ->get(['id', 'name', 'species', 'breed', 'size', 'sex', 'age', 'weight', 'photo', 'special_needs']);
         $data['counts'] = [
-            'animals' => Animal::where('user_id', $user->id)->count(),
+            'animals' => $data['animals']->count(),
             'bookings' => Booking::where(fn (Builder $query) => $query
                 ->where('user_id', $user->id)
                 ->orWhere('petsitter_id', $user->id))->count(),

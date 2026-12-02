@@ -100,6 +100,41 @@ test('admin can see user account data, counts, and recent activity', function ()
         ->assertJsonFragment(['type' => 'animal']);
 });
 
+test('admin can see animals associated with an owner', function () {
+    $admin = User::factory()->admin()->create();
+    $owner = User::factory()->create();
+    $animal = Animal::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Luna',
+        'species' => 'Dog',
+        'breed' => 'Labrador',
+        'size' => 'Large',
+        'sex' => 'Fêmea',
+        'age' => 4,
+        'weight' => 24.5,
+        'photo' => 'animals/luna.jpg',
+    ]);
+    Animal::factory()->create();
+
+    $this->actingAs($admin)->getJson("/api/admin/users/{$owner->id}")
+        ->assertOk()
+        ->assertJsonPath('data.type', 'owner')
+        ->assertJsonCount(1, 'data.animals')
+        ->assertJsonPath('data.animals.0.id', $animal->id)
+        ->assertJsonPath('data.animals.0.name', 'Luna')
+        ->assertJsonPath('data.animals.0.species', 'Dog')
+        ->assertJsonPath('data.animals.0.breed', 'Labrador')
+        ->assertJsonPath('data.animals.0.sex', 'Fêmea')
+        ->assertJsonPath('data.animals.0.age', 4)
+        ->assertJsonPath('data.animals.0.photo', 'animals/luna.jpg');
+
+    $ownerWithoutAnimals = User::factory()->create();
+    $this->getJson("/api/admin/users/{$ownerWithoutAnimals->id}")
+        ->assertOk()
+        ->assertJsonCount(0, 'data.animals')
+        ->assertJsonPath('data.counts.animals', 0);
+});
+
 test('admin can suspend a user and send a notification warning', function () {
     $admin = User::factory()->admin()->create();
     $user = User::factory()->create();

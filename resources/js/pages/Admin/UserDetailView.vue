@@ -15,6 +15,19 @@ interface Activity {
     created_at: string;
 }
 
+interface AdminAnimal {
+    id: number;
+    name: string;
+    species: string;
+    breed: string;
+    size: string;
+    sex: string | null;
+    age: number | null;
+    weight: string | number | null;
+    photo: string | null;
+    special_needs: string | null;
+}
+
 interface AdminUser {
     id: number;
     name: string;
@@ -32,6 +45,7 @@ interface AdminUser {
     experience_years?: number | null;
     average_rating?: number | null;
     counts?: Record<string, number>;
+    animals: AdminAnimal[];
     recent_activity?: Activity[];
 }
 
@@ -102,6 +116,14 @@ function formatDate(value?: string | null) {
     return Number.isNaN(date.getTime())
         ? '—'
         : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+}
+
+function animalFacts(animal: AdminAnimal) {
+    const facts = [animal.size];
+    if (animal.sex) facts.push(animal.sex);
+    if (animal.age != null) facts.push(`${animal.age} ${animal.age === 1 ? 'ano' : 'anos'}`);
+    if (animal.weight != null) facts.push(`${Number(animal.weight).toLocaleString('pt-PT')} kg`);
+    return facts;
 }
 
 const rating = computed(() => {
@@ -367,6 +389,25 @@ onUnmounted(() => { requestId++; });
                                     <dd :class="{ empty: !item.value }">{{ item.value || 'Não indicado' }}</dd>
                                 </div>
                             </dl>
+                        </section>
+
+                        <section v-if="user.type === 'owner'" class="card info-card">
+                            <h2>Animais</h2>
+                            <ul v-if="user.animals.length" class="animal-list">
+                                <li v-for="animal in user.animals" :key="animal.id" class="animal-item">
+                                    <img v-if="animal.photo" :src="animal.photo" :alt="animal.name" class="animal-photo" />
+                                    <span v-else class="animal-photo animal-photo-empty" aria-hidden="true">🐾</span>
+                                    <div class="animal-copy">
+                                        <strong>{{ animal.name }}</strong>
+                                        <p>{{ animal.species }} · {{ animal.breed }}</p>
+                                        <p class="animal-facts">{{ animalFacts(animal).join(' · ') }}</p>
+                                        <p v-if="animal.special_needs" class="animal-needs">
+                                            <strong>Necessidades especiais:</strong> {{ animal.special_needs }}
+                                        </p>
+                                    </div>
+                                </li>
+                            </ul>
+                            <p v-else class="muted-copy">Este utilizador ainda não tem animais associados.</p>
                         </section>
 
                         <section class="card info-card">
@@ -717,6 +758,59 @@ onUnmounted(() => { requestId++; });
     margin: 0 0 12px;
     font-size: 1.15rem;
     font-weight: 600;
+}
+
+.animal-list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.animal-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1.5px solid var(--line);
+}
+
+.animal-item:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.animal-photo {
+    display: inline-flex;
+    width: 58px;
+    height: 58px;
+    flex: 0 0 58px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: #f9d7ae;
+    object-fit: cover;
+}
+
+.animal-photo-empty {
+    font-size: 1.5rem;
+}
+
+.animal-copy {
+    min-width: 0;
+    font-size: 0.85rem;
+}
+
+.animal-copy p {
+    margin: 3px 0 0;
+    color: var(--patudo-castanhoMid, #7a6657);
+    overflow-wrap: anywhere;
+}
+
+.animal-copy .animal-needs {
+    margin-top: 6px;
+    font-size: 0.78rem;
 }
 
 .detail-list {
