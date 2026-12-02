@@ -80,6 +80,34 @@ test('admin support list requires an admin session', function () {
     $this->actingAs(User::factory()->create())->getJson('/api/admin/support-tickets')->assertForbidden();
 });
 
+test('admin support tickets provide avatar urls for uploaded and generic photos', function () {
+    $admin = User::factory()->admin()->create();
+    $photo = 'data:image/png;base64,YQ==';
+    $withPhoto = User::factory()->create(['avatar' => $photo]);
+    $withoutPhoto = User::factory()->create(['name' => 'Pessoa sem Foto', 'avatar' => null]);
+    $photoTicket = makeSupportTicket(['user_id' => $withPhoto->id]);
+    $genericTicket = makeSupportTicket(['user_id' => $withoutPhoto->id]);
+
+    $response = $this->actingAs($admin)->getJson('/api/admin/support-tickets')->assertOk();
+    $tickets = collect($response->json('data'))->keyBy('id');
+
+    $photoUrl = route('users.avatar', [
+        'user' => $withPhoto->id,
+        'v' => substr(md5($photo), 0, 8),
+    ]);
+    $genericUrl = 'https://ui-avatars.com/api/?name=Pessoa+sem+Foto&background=random';
+
+    expect($tickets[$photoTicket->id]['creator']['avatar_url'])->toBe($photo)
+        ->and($tickets[$genericTicket->id]['creator']['avatar_url'])->toBe($genericUrl);
+
+    $this->getJson("/api/admin/support-tickets/{$photoTicket->id}")
+        ->assertOk()
+        ->assertJsonPath('data.user.avatar_url', $photoUrl);
+    $this->getJson("/api/admin/support-tickets/{$genericTicket->id}")
+        ->assertOk()
+        ->assertJsonPath('data.user.avatar_url', $genericUrl);
+});
+
 test('admin detail shows the user, the claimant and the conversation', function () {
     $admin = User::factory()->admin()->create(['name' => 'Admin Ana']);
     $owner = User::factory()->create(['account_status' => 'suspended']);

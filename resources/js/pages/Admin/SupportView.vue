@@ -22,6 +22,7 @@ interface Ticket {
     subject: string; // texto curto na lista
     title: string; // título no detalhe
     userName: string;
+    avatarUrl: string | null;
     role: string;
     suspended: boolean;
     listAgo: string; // "há 2 h"
@@ -35,6 +36,7 @@ interface Ticket {
 interface ApiUser {
     id: number;
     name: string;
+    avatar_url?: string;
     type?: 'admin' | 'petsitter' | 'owner';
     is_petsitter?: boolean;
     account_status?: string;
@@ -106,6 +108,7 @@ function toTicket(t: ApiTicket): Ticket {
         subject: t.subject,
         title: t.subject,
         userName: user?.name ?? 'Utilizador',
+        avatarUrl: user?.avatar_url ?? null,
         role: roleLabel(user),
         suspended: user?.account_status === 'suspended',
         listAgo: ago(t.created_at, false),
@@ -438,7 +441,13 @@ const logout = () => router.post('/logout');
                         </div>
 
                         <div class="user-card">
-                            <div class="avatar avatar-user"></div>
+                            <img
+                                v-if="selected.avatarUrl"
+                                :src="selected.avatarUrl"
+                                :alt="selected.userName"
+                                class="avatar avatar-user"
+                            />
+                            <div v-else class="avatar avatar-user" aria-hidden="true"></div>
                             <div class="user-text">
                                 <strong>{{ selected.userName }}</strong>
                                 <small>{{ userSubtitle(selected) }}</small>
