@@ -287,6 +287,26 @@ class ExportedDataSeeder extends Seeder
   ),
   'booking_status_history' => 
   array (
+    0 => 
+    array (
+      'id' => 1,
+      'booking_id' => 20,
+      'old_status' => 'pending',
+      'new_status' => 'approved',
+      'changed_by' => 17,
+      'created_at' => '2026-12-02 16:11:24',
+      'updated_at' => '2026-12-02 16:11:24',
+    ),
+    1 => 
+    array (
+      'id' => 2,
+      'booking_id' => 24,
+      'old_status' => 'pending',
+      'new_status' => 'approved',
+      'changed_by' => 17,
+      'created_at' => '2026-12-02 16:11:24',
+      'updated_at' => '2026-12-02 16:11:24',
+    ),
   ),
 );
         foreach (['user_notes', 'support_tickets', 'post_favourites', 'favourites', 'petsitter_availabilities'] as $table) {
@@ -1190,7 +1210,7 @@ class ExportedDataSeeder extends Seeder
             Post::forceCreate($postCreateData);
         }
 
-        // Export Bookings (23 bookings)
+        // Export Bookings (24 bookings)
         // Export Petsitter Services (5 services)
         $services = array (
   0 => 
@@ -1579,10 +1599,10 @@ class ExportedDataSeeder extends Seeder
     'petsitter_id' => 17,
     'start_date' => '2026-12-02',
     'end_date' => '2026-12-02',
-    'status' => 'pending',
+    'status' => 'approved',
     'total_price' => 10,
     'created_at' => '2026-11-27 10:25:23',
-    'updated_at' => '2026-11-27 10:25:23',
+    'updated_at' => '2026-12-02 16:11:24',
     'service_id' => 4,
     'message' => NULL,
     'zone' => 'Ribeira Grande',
@@ -1639,6 +1659,23 @@ class ExportedDataSeeder extends Seeder
     'zone' => 'Ribeira Grande',
     'entrance_hour' => '12:00',
     'exit_hour' => '13:00',
+  ),
+  23 => 
+  array (
+    'id' => 24,
+    'user_id' => 9,
+    'petsitter_id' => 17,
+    'start_date' => '2026-12-11',
+    'end_date' => '2026-12-11',
+    'status' => 'approved',
+    'total_price' => 10,
+    'created_at' => '2026-12-02 16:10:02',
+    'updated_at' => '2026-12-02 16:11:24',
+    'service_id' => 5,
+    'message' => NULL,
+    'zone' => 'Ribeira Grande',
+    'entrance_hour' => '17:09',
+    'exit_hour' => '18:09',
   ),
 );
         // só usa as colunas que existem na tabela (evita erro se uma migration ainda não estiver no branch)
@@ -1760,7 +1797,7 @@ class ExportedDataSeeder extends Seeder
             Review::forceCreate($reviewCreateData);
         }
 
-        // Export Animal Bookings (10 animal bookings)
+        // Export Animal Bookings (11 animal bookings)
         $animalBookings = array (
   0 => 
   array (
@@ -1842,6 +1879,14 @@ class ExportedDataSeeder extends Seeder
     'booking_id' => 23,
     'animal_id' => 21,
   ),
+  10 => 
+  array (
+    'id' => 11,
+    'created_at' => NULL,
+    'updated_at' => NULL,
+    'booking_id' => 24,
+    'animal_id' => 22,
+  ),
 );
         $animalBookingColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('animal_bookings'));
         foreach ($animalBookings as $abData) {
@@ -1859,7 +1904,7 @@ class ExportedDataSeeder extends Seeder
             }
         }
 
-        // Export Notifications (23 notifications)
+        // Export Notifications (26 notifications)
         if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
             $notificationColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('notifications'));
             $notifications = array (
@@ -2138,6 +2183,42 @@ class ExportedDataSeeder extends Seeder
     'updated_at' => '2026-12-02 15:51:14',
     'booking_id' => NULL,
     'support_ticket_id' => 2,
+  ),
+  23 => 
+  array (
+    'id' => 24,
+    'user_id' => 17,
+    'type' => 'booking',
+    'message' => 'Novo pedido de reserva',
+    'read_at' => NULL,
+    'created_at' => '2026-12-02 16:10:02',
+    'updated_at' => '2026-12-02 16:10:02',
+    'booking_id' => 24,
+    'support_ticket_id' => NULL,
+  ),
+  24 => 
+  array (
+    'id' => 25,
+    'user_id' => 9,
+    'type' => 'booking',
+    'message' => 'A reserva foi aceite.',
+    'read_at' => NULL,
+    'created_at' => '2026-12-02 16:11:24',
+    'updated_at' => '2026-12-02 16:11:24',
+    'booking_id' => 20,
+    'support_ticket_id' => NULL,
+  ),
+  25 => 
+  array (
+    'id' => 26,
+    'user_id' => 9,
+    'type' => 'booking',
+    'message' => 'A reserva foi aceite.',
+    'read_at' => NULL,
+    'created_at' => '2026-12-02 16:11:24',
+    'updated_at' => '2026-12-02 16:11:24',
+    'booking_id' => 24,
+    'support_ticket_id' => NULL,
   ),
 );
             foreach ($notifications as $notificationData) {

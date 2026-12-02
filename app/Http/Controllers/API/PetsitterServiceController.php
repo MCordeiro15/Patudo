@@ -42,8 +42,8 @@ class PetsitterServiceController extends Controller
                 'max:255',
                 Rule::unique('petsitter_services', 'type')->where('petsitter_id', $petsitter->user_id),
             ],
-            'price' => 'required|numeric|min:0',
-        ]);
+            'price' => ['required', ...$this->priceRule()],
+        ], $this->priceMessages());
 
         $service = $petsitter->services()->create($data);
 
@@ -68,12 +68,34 @@ class PetsitterServiceController extends Controller
                     ->where('petsitter_id', $service->petsitter_id)
                     ->ignore($service->id),
             ],
-            'price' => 'sometimes|required|numeric|min:0',
-        ]);
+            'price' => ['sometimes', 'required', ...$this->priceRule()],
+        ], $this->priceMessages());
 
         $service->update($data);
 
         return new PetsitterServiceResource($service);
+    }
+
+    /**
+     * Regra do preço de um serviço, partilhada com o intervalo do perfil.
+     * Service price rule, shared with the profile's allowed range.
+     *
+     * @return array<int, string>
+     */
+    private function priceRule(): array
+    {
+        return ['numeric', 'between:'.Petsitter::MIN_PRICE_PER_DAY.','.Petsitter::MAX_PRICE_PER_DAY];
+    }
+
+    /**
+     * Mensagens de validação do preço do serviço.
+     * Service price validation messages.
+     *
+     * @return array<string, string>
+     */
+    private function priceMessages(): array
+    {
+        return ['price.between' => Petsitter::priceRangeMessage()];
     }
 
     /**
