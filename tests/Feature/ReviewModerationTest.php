@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\Petsitter;
 use App\Models\Review;
 use App\Models\User;
+use Illuminate\Support\Facades\Schema;
 
 /** Review de um dono a um petsitter, numa reserva concluída. */
 function makeReview(Petsitter $petsitter, int $stars, string $status = Review::PUBLISHED, ?User $author = null, ?string $comment = null): Review
@@ -46,6 +47,24 @@ test('a new review starts as published', function () {
     $this->actingAs($owner)->postJson("/api/bookings/{$booking->id}/review", ['star_rating' => 5])
         ->assertCreated()
         ->assertJsonPath('data.status', 'published');
+});
+
+test('the owner cannot review a completed booking before its end date', function () {
+    $petsitter = Petsitter::factory()->approved()->create();
+    $owner = User::factory()->create();
+    $booking = Booking::create([
+        'user_id' => $owner->id,
+        'petsitter_id' => $petsitter->user_id,
+        'start_date' => now()->addDays(3)->toDateString(),
+        'end_date' => now()->addDays(5)->toDateString(),
+        'status' => 'completed',
+        'total_price' => 30,
+    ]);
+
+    $this->actingAs($owner)->postJson("/api/bookings/{$booking->id}/review", ['star_rating' => 1])
+        ->assertForbidden();
+
+    expect($booking->review()->exists())->toBeFalse();
 });
 
 test('the status cannot be changed by the author when editing the review', function () {
@@ -193,8 +212,8 @@ test('only admins can use the admin review routes', function () {
 
 test('the migration turns hidden reviews into removed ones', function () {
     // a migração já correu (RefreshDatabase); confirma o resultado: sem a coluna visible e com status
-    expect(\Illuminate\Support\Facades\Schema::hasColumn('reviews', 'visible'))->toBeFalse()
-        ->and(\Illuminate\Support\Facades\Schema::hasColumn('reviews', 'status'))->toBeTrue();
+    expect(Schema::hasColumn('reviews', 'visible'))->toBeFalse()
+        ->and(Schema::hasColumn('reviews', 'status'))->toBeTrue();
 });
 
 test('old exported seeders with visible still work (visible false becomes removed)', function () {

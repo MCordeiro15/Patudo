@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Booking;
 use App\Models\Review;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 class ReviewPolicy
 {
@@ -12,7 +13,9 @@ class ReviewPolicy
     // Recebe a reserva (não a review), porque a review ainda não existe.
     public function create(User $user, Booking $booking): bool
     {
-        return $booking->user_id === $user->id && $booking->status === 'completed';
+        return $booking->user_id === $user->id
+            && $booking->status === 'completed'
+            && Carbon::parse($booking->end_date)->lte(Carbon::today());
     }
 
     // Reviews removidas só o autor e o admin as veem.
