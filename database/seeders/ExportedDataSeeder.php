@@ -1775,7 +1775,7 @@ class ExportedDataSeeder extends Seeder
             }
         }
 
-        // Export Notifications (19 notifications)
+        // Export Notifications (20 notifications)
         if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
             $notificationColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('notifications'));
             $notifications = array (
@@ -1857,9 +1857,9 @@ class ExportedDataSeeder extends Seeder
     'user_id' => 9,
     'type' => 'booking',
     'message' => 'A reserva foi aceite.',
-    'read_at' => NULL,
+    'read_at' => '2026-12-02 14:54:07',
     'created_at' => '2026-11-27 10:48:25',
-    'updated_at' => '2026-11-27 10:48:25',
+    'updated_at' => '2026-12-02 14:54:07',
     'booking_id' => 21,
     'support_ticket_id' => NULL,
   ),
@@ -1905,9 +1905,9 @@ class ExportedDataSeeder extends Seeder
     'user_id' => 9,
     'type' => 'booking',
     'message' => 'A reserva foi recusada.',
-    'read_at' => NULL,
+    'read_at' => '2026-12-02 14:54:06',
     'created_at' => '2026-11-27 17:39:51',
-    'updated_at' => '2026-11-27 17:39:51',
+    'updated_at' => '2026-12-02 14:54:06',
     'booking_id' => 23,
     'support_ticket_id' => NULL,
   ),
@@ -1929,9 +1929,9 @@ class ExportedDataSeeder extends Seeder
     'user_id' => 9,
     'type' => 'booking',
     'message' => 'A reserva foi concluída.',
-    'read_at' => NULL,
+    'read_at' => '2026-12-02 14:54:04',
     'created_at' => '2026-11-28 12:39:22',
-    'updated_at' => '2026-11-28 12:39:22',
+    'updated_at' => '2026-12-02 14:54:04',
     'booking_id' => 21,
     'support_ticket_id' => NULL,
   ),
@@ -2001,9 +2001,21 @@ class ExportedDataSeeder extends Seeder
     'user_id' => 9,
     'type' => 'admin_warning',
     'message' => 'teste',
-    'read_at' => NULL,
+    'read_at' => '2026-12-02 14:54:03',
     'created_at' => '2026-12-01 23:38:58',
-    'updated_at' => '2026-12-01 23:38:58',
+    'updated_at' => '2026-12-02 14:54:03',
+    'booking_id' => NULL,
+    'support_ticket_id' => NULL,
+  ),
+  19 => 
+  array (
+    'id' => 20,
+    'user_id' => 9,
+    'type' => 'admin_warning',
+    'message' => 'teste de aviso',
+    'read_at' => '2026-12-02 14:54:02',
+    'created_at' => '2026-12-02 14:53:51',
+    'updated_at' => '2026-12-02 14:54:02',
     'booking_id' => NULL,
     'support_ticket_id' => NULL,
   ),
