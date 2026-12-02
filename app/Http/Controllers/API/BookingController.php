@@ -370,6 +370,15 @@ class BookingController extends Controller
             ], 403);
         }
 
+        if (
+            $data['status'] === 'completed' &&
+            Carbon::parse($booking->end_date)->gt(Carbon::today())
+        ) {
+            return response()->json([
+                'message' => 'A reserva só pode ser concluída após a data de fim.',
+            ], 422);
+        }
+
         DB::transaction(function () use ($booking, $data, $who, $oldStatus, $changedBy) {
             $booking->update(['status' => $data['status']]);
 

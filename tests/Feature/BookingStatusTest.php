@@ -26,6 +26,13 @@ test('petsitter can make the allowed status changes and notify the owner', funct
     $petsitter = Petsitter::factory()->approved()->create();
     $booking = makeBookingWithStatus(User::factory()->create(), $petsitter, $from);
 
+    if ($to === 'completed') {
+        $booking->update([
+            'start_date' => now()->subDays(5)->toDateString(),
+            'end_date' => now()->toDateString(),
+        ]);
+    }
+
     $this->actingAs($petsitter->user)
         ->patchJson("/api/bookings/{$booking->id}/status", ['status' => $to])
         ->assertOk()
@@ -43,6 +50,18 @@ test('petsitter can make the allowed status changes and notify the owner', funct
     'recusar' => ['pending', 'rejected', 'A reserva foi recusada.'],
     'concluir' => ['approved', 'completed', 'A reserva foi concluída.'],
 ]);
+
+test('petsitter cannot complete an approved booking before its end date', function () {
+    $petsitter = Petsitter::factory()->approved()->create();
+    $booking = makeBookingWithStatus(User::factory()->create(), $petsitter, 'approved');
+
+    $this->actingAs($petsitter->user)
+        ->patchJson("/api/bookings/{$booking->id}/status", ['status' => 'completed'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'A reserva só pode ser concluída após a data de fim.');
+
+    expect($booking->fresh()->status)->toBe('approved');
+});
 
 test('owner can cancel a pending or approved booking and notify the petsitter', function (string $from) {
     $owner = User::factory()->create();
