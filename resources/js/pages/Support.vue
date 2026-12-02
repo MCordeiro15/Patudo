@@ -12,8 +12,17 @@ type Suspension = {
     notice: string | null;
 };
 
+type SupportTicketStatus = 'open' | 'in_progress' | 'archived' | 'closed';
+
+type SupportTicket = {
+    id: number;
+    subject: string;
+    status: SupportTicketStatus;
+};
+
 const props = defineProps<{
     suspension: Suspension | null;
+    supportTickets: SupportTicket[];
 }>();
 
 const subject = ref('');
@@ -25,6 +34,13 @@ const isSubmitting = ref(false);
 const createdTicketId = ref<number | null>(null);
 
 const isSuspended = computed(() => props.suspension?.status === 'suspended');
+const supportTicketStatusLabels: Record<SupportTicketStatus, string> = {
+    open: 'Aberto',
+    in_progress: 'Em curso',
+    archived: 'Arquivado',
+    closed: 'Fechado',
+};
+
 const formattedSuspensionEnd = computed(() => {
     if (!props.suspension?.until) {
         return null;
@@ -208,6 +224,26 @@ async function submitSupportRequest() {
                     </form>
                 </section>
             </div>
+
+            <section v-if="supportTickets.length" class="support-tickets" aria-labelledby="support-tickets-title">
+                <div class="support-tickets-heading">
+                    <p class="support-eyebrow">Conversas</p>
+                    <h2 id="support-tickets-title">Os seus pedidos de ajuda</h2>
+                    <p>Consulte as respostas da equipa e continue a conversa.</p>
+                </div>
+
+                <ul class="support-ticket-list">
+                    <li v-for="ticket in supportTickets" :key="ticket.id" class="support-ticket-row">
+                        <div class="support-ticket-info">
+                            <strong>{{ ticket.subject }}</strong>
+                            <span class="support-ticket-status">{{ supportTicketStatusLabels[ticket.status] }}</span>
+                        </div>
+                        <Link :href="`/support/tickets/${ticket.id}`" class="btn btn-outline-primary support-ticket-link">
+                            {{ ticket.status === 'closed' || ticket.status === 'archived' ? 'Ver conversa' : 'Ver e responder' }}
+                        </Link>
+                    </li>
+                </ul>
+            </section>
 
             <p v-if="isSuspended" class="support-footnote">
                 O formulário de suporte geral continua disponível durante a suspensão da conta.
@@ -455,6 +491,72 @@ async function submitSupportRequest() {
     color: #8e3023;
 }
 
+.support-tickets {
+    margin-bottom: 24px;
+    padding: clamp(22px, 3vw, 32px);
+    border: 1px solid rgba(122, 102, 87, 0.16);
+    border-radius: 20px;
+    background: #ffffff;
+    box-shadow: 0 18px 50px rgba(46, 29, 20, 0.06);
+}
+
+.support-tickets-heading {
+    margin-bottom: 18px;
+}
+
+.support-tickets-heading h2 {
+    margin: 0 0 8px;
+    color: #2e1d14;
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.support-tickets-heading > p:last-child {
+    margin: 0;
+    color: #7a6657;
+    line-height: 1.55;
+}
+
+.support-ticket-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.support-ticket-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 16px 0;
+    border-top: 1px solid rgba(122, 102, 87, 0.16);
+}
+
+.support-ticket-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+
+.support-ticket-info strong {
+    color: #2e1d14;
+}
+
+.support-ticket-status {
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #fff4e8;
+    color: #75421f;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.support-ticket-link {
+    flex-shrink: 0;
+}
+
 .support-footnote {
     margin: 0;
     color: #7a6657;
@@ -483,6 +585,11 @@ async function submitSupportRequest() {
 
     .support-form-card {
         padding: 24px;
+    }
+
+    .support-ticket-row {
+        align-items: flex-start;
+        flex-direction: column;
     }
 }
 

@@ -38,7 +38,11 @@ if (typeof window !== 'undefined') {
     };
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const configuredAppName = import.meta.env.VITE_APP_NAME?.trim();
+const appName =
+    configuredAppName && configuredAppName.toLowerCase() !== 'laravel'
+        ? configuredAppName
+        : 'Patudo';
 
 // Global 401 interceptor – redirect to /login when the session is missing
 router.on('error', (error) => {

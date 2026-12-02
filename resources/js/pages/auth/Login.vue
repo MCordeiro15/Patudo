@@ -1,7 +1,7 @@
 <!-- Página de login. Formulário de autenticação com email e password. -->
 <!-- Login page. Authentication form with email and password. -->
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { login as authLogin } from '@/composables/useAuth';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
@@ -39,6 +39,7 @@ const login = async () => {
 </script>
 
 <template>
+    <Head title="Login" />
     <div class="login-wrapper patudo-page-shell d-flex align-items-center justify-content-center p-3">
         <div class="auth-card d-flex flex-column flex-md-row">
             <div class="brand-panel d-flex flex-column justify-content-between">

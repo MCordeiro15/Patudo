@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { Head } from '@inertiajs/vue3';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 </script>
 
 <template>
+    <Head title="Início" />
     <div class="patudo-content patudo-page-shell d-flex flex-column flex-grow-1">
             <header class="container py-4">
                 <!-- Navbar adaptativa: empilhada em mobile, em linha em desktop -->

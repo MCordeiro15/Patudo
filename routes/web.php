@@ -44,6 +44,16 @@ Route::inertia('/register', 'auth/Register')->name('register');
 Route::get('/support', function () {
     $user = auth()->user();
     $suspension = null;
+    $supportTickets = $user->createdTickets()
+        ->where('type', 'help')
+        ->latest('updated_at')
+        ->get(['id', 'subject', 'status'])
+        ->map(fn ($ticket) => [
+            'id' => $ticket->id,
+            'subject' => $ticket->subject,
+            'status' => $ticket->status,
+        ])
+        ->values();
 
     if ($user && $user->account_status === 'suspended') {
         $suspension = [
@@ -57,7 +67,10 @@ Route::get('/support', function () {
         ];
     }
 
-    return Inertia::render('Support', ['suspension' => $suspension]);
+    return Inertia::render('Support', [
+        'suspension' => $suspension,
+        'supportTickets' => $supportTickets,
+    ]);
 })->middleware('auth')->name('support');
 // Conversa de um pedido de suporte (dono do pedido). Fica debaixo de /support para quem está suspenso também
 // poder entrar; os dados vêm de /api/support-tickets/{id}/messages, que verifica se é o dono ou um admin.

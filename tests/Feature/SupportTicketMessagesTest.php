@@ -327,6 +327,29 @@ test('the ticket conversation page opens for the owner, also when suspended', fu
             ->whereNot('suspendedUntil', null));
 });
 
+test('support page lists only the signed-in user help tickets for replying', function () {
+    $owner = User::factory()->create([
+        'account_status' => 'suspended',
+        'suspended_until' => now()->addWeek(),
+    ]);
+    $helpTicket = makeSupportTicket([
+        'user_id' => $owner->id,
+        'subject' => 'Rever suspensão',
+        'status' => 'in_progress',
+    ]);
+    makeSupportTicket(['user_id' => $owner->id, 'type' => 'complaint']);
+    makeSupportTicket();
+
+    $this->actingAs($owner)->get('/support')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Support')
+            ->has('supportTickets', 1)
+            ->where('supportTickets.0.id', $helpTicket->id)
+            ->where('supportTickets.0.subject', 'Rever suspensão')
+            ->where('supportTickets.0.status', 'in_progress'));
+});
+
 test('the ticket conversation page requires a session', function () {
     $ticket = makeSupportTicket();
 
