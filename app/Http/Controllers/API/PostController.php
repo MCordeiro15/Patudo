@@ -25,12 +25,17 @@ class PostController extends Controller
     {
         Gate::authorize('viewAny', Post::class);
 
-        return PostResource::collection(Post::latest()->paginate(15));
+        // só os posts de petsitters que aparecem nas listagens (sem contas suspensas ou banidas)
+        return PostResource::collection(
+            Post::whereHas('petsitter', fn ($petsitters) => $petsitters->bookable())->latest()->paginate(15)
+        );
     }
 
     public function byPetsitter(Petsitter $petsitter)
     {
         Gate::authorize('viewAny', Post::class);
+        // as mesmas regras do perfil: um petsitter suspenso ou banido só é visto pelo admin e por ele próprio
+        Gate::authorize('view', $petsitter);
 
         return PostResource::collection(
             $petsitter->posts()->latest()->paginate(15)
