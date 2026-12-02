@@ -94,7 +94,7 @@ test('user can create an animal', function () {
         ->assertJsonFragment([
             'name' => 'Bóbby',
             'species' => 'Dog',
-            'size' => 'Small',
+            'size' => 'small', // o porte é guardado em minúsculas
             'special_needs' => 'Allergic to chicken',
         ]);
 
@@ -102,7 +102,7 @@ test('user can create an animal', function () {
         'user_id' => $user->id,
         'name' => 'Bóbby',
         'species' => 'Dog',
-        'size' => 'Small',
+        'size' => 'small',
     ]);
 });
 
@@ -250,7 +250,8 @@ test('user can delete their own animal', function () {
 
     $response->assertNoContent();
 
-    $this->assertDatabaseMissing('animals', [
+    // soft delete: o animal fica escondido, mas as reservas antigas continuam a mostrá-lo
+    $this->assertSoftDeleted('animals', [
         'id' => $animal->id,
     ]);
 });
@@ -294,7 +295,8 @@ test('admin cannot update another users animal but can delete it', function () {
 
     $this->actingAs($admin)->deleteJson("/api/animals/{$animal->id}")->assertNoContent();
 
-    $this->assertDatabaseMissing('animals', [
+    // soft delete: o animal fica escondido, mas as reservas antigas continuam a mostrá-lo
+    $this->assertSoftDeleted('animals', [
         'id' => $animal->id,
     ]);
 });

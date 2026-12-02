@@ -24,7 +24,9 @@ class FavouriteController extends Controller
     {
         $user = $request->user();
 
+        // os favoritos de petsitters suspensos ou banidos ficam guardados, mas não aparecem
         $favourites = Favourite::where('user_id', $user->id)
+            ->whereHas('petsitter', fn ($petsitters) => $petsitters->bookable())
             ->with(['petsitter.user'])
             ->get();
 
@@ -43,9 +45,10 @@ class FavouriteController extends Controller
         $user = $request->user();
         $petsitter = Petsitter::where('user_id', $data['petsitter_id'])->first();
 
-        if ($petsitter->approval_status !== 'approved') {
+        // aprovado e com a conta ativa (não suspensa nem banida)
+        if (! $petsitter->isBookable()) {
             return response()->json([
-                'message' => 'Petsitter is not approved.'
+                'message' => 'Este petsitter não pode ser adicionado aos favoritos.'
             ], 422);
         }
 

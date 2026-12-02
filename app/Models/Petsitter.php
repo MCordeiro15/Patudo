@@ -6,6 +6,7 @@
  */
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -110,6 +111,29 @@ class Petsitter extends Model
     public function latestApplication(): HasOne
     {
         return $this->hasOne(PetsitterApplication::class, 'user_id', 'user_id')->latestOfMany();
+    }
+
+    /**
+     * Petsitters que podem ser pesquisados, reservados e adicionados aos favoritos: aprovados, com o
+     * utilizador marcado como petsitter, sem ser admin e com a conta ativa (não suspensa nem banida).
+     * Petsitters that can be searched, booked and favourited.
+     */
+    public function scopeBookable(Builder $query): Builder
+    {
+        return $query
+            ->where('approval_status', 'approved')
+            ->whereHas('user', fn (Builder $users) => $users
+                ->where('is_admin', false)
+                ->where('is_petsitter', true)
+                ->where(fn (Builder $status) => $status
+                    ->where('account_status', 'active')
+                    ->orWhereNull('account_status')));
+    }
+
+    /** O petsitter aparece nas listagens e pode ser reservado (ver scopeBookable). */
+    public function isBookable(): bool
+    {
+        return static::query()->bookable()->whereKey($this->getKey())->exists();
     }
 
     public function favouritedByUsers(): BelongsToMany

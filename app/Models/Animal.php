@@ -7,10 +7,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -28,11 +30,26 @@ use Illuminate\Support\Carbon;
  * @property float|null $weight
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
  * @property-read User $user
  */
 class Animal extends Model
 {
     use HasFactory;
+
+    // apagar um animal só o esconde: as reservas antigas continuam a mostrá-lo
+    use SoftDeletes;
+
+    /** Portes aceites, iguais aos accepted_sizes do petsitter. / Accepted sizes, same as the petsitter's accepted_sizes. */
+    public const SIZES = ['small', 'medium', 'large'];
+
+    /** O porte é guardado sempre em minúsculas ("Medium" → "medium"). / Size is always stored in lowercase. */
+    protected function size(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => $value === null ? null : strtolower(trim($value)),
+        );
+    }
 
     /**
      * Campos que podem ser preenchidos em massa via create() ou fill().

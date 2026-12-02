@@ -67,10 +67,7 @@ class BookingController extends Controller
     public function availability(Request $request)
     {
         $data = $request->validate([
-            'petsitter_id' => [
-                'required', 'integer',
-                Rule::exists('petsitters', 'user_id')->where('approval_status', 'approved'),
-            ],
+            'petsitter_id' => ['required', 'integer', $this->bookablePetsitterRule()],
             'start_date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
             'entrance_hour' => ['nullable', 'date_format:H:i'],
@@ -115,8 +112,8 @@ class BookingController extends Controller
         $data = $request->validate([
             'petsitter_id' => [
                 'required', 'integer',
-                // tem de existir em petsitters (coluna user_id) e estar aprovado
-                Rule::exists('petsitters', 'user_id')->where('approval_status', 'approved'),
+                // tem de existir, estar aprovado e ter a conta ativa (não suspensa nem banida)
+                $this->bookablePetsitterRule(),
                 // não podes reservar a ti próprio
                 Rule::notIn([$user->id]),
             ],
@@ -129,7 +126,7 @@ class BookingController extends Controller
             ],
             'animal_ids' => 'required|array|min:1',
             // cada animal tem de existir E ser do utilizador autenticado
-            'animal_ids.*' => ['integer', 'distinct', Rule::exists('animals', 'id')->where('user_id', $user->id)],
+            'animal_ids.*' => ['integer', 'distinct', Rule::exists('animals', 'id')->where('user_id', $user->id)->whereNull('deleted_at')],
             'message' => ['nullable', 'string', 'max:500'],
             'zone' => ['nullable', 'string', 'max:255'],
             'entrance_hour' => ['nullable', 'date_format:H:i'],
@@ -229,6 +226,16 @@ class BookingController extends Controller
         });
 
         return (new BookingResource($booking->load('animals', 'service')))->response()->setStatusCode(201);
+    }
+
+    /** O petsitter_id tem de ser um petsitter reservável (Petsitter::scopeBookable). */
+    private function bookablePetsitterRule(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            if (! is_numeric($value) || ! Petsitter::query()->bookable()->whereKey((int) $value)->exists()) {
+                $fail('Este petsitter não está disponível para reservas.');
+            }
+        };
     }
 
     private function hasOverlappingBooking(

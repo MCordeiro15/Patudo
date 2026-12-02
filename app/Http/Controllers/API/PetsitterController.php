@@ -45,12 +45,11 @@ class PetsitterController extends Controller
                 $query->where('approval_status', $filters['approval_status'])
                     ->with('applications.decidedBy');
             } else {
-                $query->where('approval_status', 'approved')
-                    ->whereHas('user', fn ($query) => $query->where('is_petsitter', true));
+                // pesquisa: só quem pode ser reservado (sem contas suspensas ou banidas)
+                $query->bookable();
             }
         } else {
-            $query->where('approval_status', 'approved')
-                ->whereHas('user', fn ($query) => $query->where('is_petsitter', true));
+            $query->bookable();
         }
 
         return PetsitterResource::collection($query->get());
@@ -61,19 +60,7 @@ class PetsitterController extends Controller
      */
     public function publicIndex()
     {
-        $query = Petsitter::with('user')
-            ->where('approval_status', 'approved')
-            ->whereHas('user', fn ($query) => $query
-                ->where('is_admin', false)
-                ->where('is_petsitter', true)
-                ->where(function ($query) {
-                    $query
-                        ->where('account_status', 'active')
-                        ->orWhereNull('account_status');
-                })
-            );
-
-        return PetsitterResource::collection($query->get());
+        return PetsitterResource::collection(Petsitter::with('user')->bookable()->get());
     }
 
     /**
