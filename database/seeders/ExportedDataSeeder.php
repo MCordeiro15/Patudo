@@ -59,6 +59,19 @@ class ExportedDataSeeder extends Seeder
       'created_at' => '2026-11-30 12:34:41',
       'updated_at' => '2026-11-30 12:43:14',
     ),
+    1 => 
+    array (
+      'id' => 2,
+      'user_id' => 18,
+      'claimed_by' => 7,
+      'reported_user_id' => NULL,
+      'subject' => 'Conta suspensa',
+      'description' => 'estou com a minha conta suspensa e nao sei o pq',
+      'type' => 'help',
+      'status' => 'in_progress',
+      'created_at' => '2026-12-02 15:48:11',
+      'updated_at' => '2026-12-02 15:49:10',
+    ),
   ),
   'support_ticket_messages' => 
   array (
@@ -124,6 +137,15 @@ class ExportedDataSeeder extends Seeder
       'body' => 'porque és tótó',
       'created_at' => '2026-11-30 12:43:12',
       'updated_at' => '2026-11-30 12:43:12',
+    ),
+    7 => 
+    array (
+      'id' => 8,
+      'support_ticket_id' => 2,
+      'user_id' => 7,
+      'body' => 'teste',
+      'created_at' => '2026-12-02 15:51:14',
+      'updated_at' => '2026-12-02 15:51:14',
     ),
   ),
   'user_notes' => 
@@ -270,7 +292,7 @@ class ExportedDataSeeder extends Seeder
         Animal::query()->delete();
         Post::query()->delete();
 
-        // Export Users (17 users)
+        // Export Users (18 users)
         $users = array (
   0 => 
   array (
@@ -627,6 +649,27 @@ class ExportedDataSeeder extends Seeder
     'avatar' => NULL,
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
+    'weekly_summary_enabled' => 1,
+  ),
+  17 => 
+  array (
+    'id' => 18,
+    'name' => 'manel',
+    'email' => 'manel@gmail.com',
+    'phone' => NULL,
+    'email_verified_at' => NULL,
+    'password' => '$2y$12$ZDszGFkWBJmbbHNtwVODhejJebc/Jqc0svG9n9HVSeK1l3HQWSa9e',
+    'is_admin' => 0,
+    'account_status' => 'suspended',
+    'created_at' => '2026-12-02 15:46:51',
+    'updated_at' => '2026-12-02 15:47:26',
+    'two_factor_confirmed_at' => NULL,
+    'is_petsitter' => 0,
+    'location' => NULL,
+    'about' => NULL,
+    'avatar' => NULL,
+    'suspended_until' => '2026-12-09 15:47:26',
+    'suspension_reason' => 'teste',
     'weekly_summary_enabled' => 1,
   ),
 );
@@ -1793,7 +1836,7 @@ class ExportedDataSeeder extends Seeder
             }
         }
 
-        // Export Notifications (20 notifications)
+        // Export Notifications (23 notifications)
         if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
             $notificationColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('notifications'));
             $notifications = array (
@@ -2036,6 +2079,42 @@ class ExportedDataSeeder extends Seeder
     'updated_at' => '2026-12-02 14:54:02',
     'booking_id' => NULL,
     'support_ticket_id' => NULL,
+  ),
+  20 => 
+  array (
+    'id' => 21,
+    'user_id' => 18,
+    'type' => 'account_suspended',
+    'message' => 'isso é um teste',
+    'read_at' => NULL,
+    'created_at' => '2026-12-02 15:47:26',
+    'updated_at' => '2026-12-02 15:47:26',
+    'booking_id' => NULL,
+    'support_ticket_id' => NULL,
+  ),
+  21 => 
+  array (
+    'id' => 22,
+    'user_id' => 7,
+    'type' => 'new_help_ticket',
+    'message' => 'Foi criado um novo ticket de ajuda: Conta suspensa',
+    'read_at' => NULL,
+    'created_at' => '2026-12-02 15:48:11',
+    'updated_at' => '2026-12-02 15:48:11',
+    'booking_id' => NULL,
+    'support_ticket_id' => NULL,
+  ),
+  22 => 
+  array (
+    'id' => 23,
+    'user_id' => 18,
+    'type' => 'support_reply',
+    'message' => 'A administração respondeu ao seu pedido de suporte: Conta suspensa',
+    'read_at' => NULL,
+    'created_at' => '2026-12-02 15:51:14',
+    'updated_at' => '2026-12-02 15:51:14',
+    'booking_id' => NULL,
+    'support_ticket_id' => 2,
   ),
 );
             foreach ($notifications as $notificationData) {
