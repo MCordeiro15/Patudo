@@ -253,12 +253,10 @@ const handleDeleteAccount = () => {
                     ></textarea>
                 </div>
 
-                <div
-                    class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2"
-                >
+                <div class="patudo-profile-actions pt-2">
                     <button
                         type="button"
-                        class="btn btn-outline-danger d-inline-flex align-items-center gap-2"
+                        class="btn btn-outline-danger patudo-profile-action-button d-inline-flex align-items-center gap-2"
                         @click="handleDeleteAccount"
                     >
                         <svg
@@ -281,26 +279,24 @@ const handleDeleteAccount = () => {
                         <span>Eliminar Conta</span>
                     </button>
 
-                    <div class="d-flex align-items-center gap-2">
-                        <button
-                            type="button"
-                            class="btn btn-outline-primary"
-                            @click="handleClose"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            class="btn btn-primary"
-                            :disabled="isLoading"
-                        >
-                            {{
-                                isLoading
-                                    ? 'A guardar...'
-                                    : 'Guardar Alterações'
-                            }}
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        class="btn btn-outline-primary patudo-profile-action-button"
+                        @click="handleClose"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        type="submit"
+                        class="btn btn-primary patudo-profile-action-button"
+                        :disabled="isLoading"
+                    >
+                        {{
+                            isLoading
+                                ? 'A guardar...'
+                                : 'Guardar Alterações'
+                        }}
+                    </button>
                 </div>
             </form>
         </div>
@@ -436,5 +432,27 @@ const handleDeleteAccount = () => {
 .patudo-bordered-textarea:focus {
     border-color: #c4450c;
     box-shadow: 0 0 0 2px rgba(196, 69, 12, 0.18);
+}
+
+.patudo-profile-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.patudo-profile-action-button {
+    flex: 0 0 10.25rem;
+    justify-content: center;
+    padding-right: 0.6rem;
+    padding-left: 0.6rem;
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    .patudo-profile-actions {
+        align-items: flex-end;
+        flex-direction: column;
+    }
 }
 </style>

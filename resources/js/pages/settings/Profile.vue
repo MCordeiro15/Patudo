@@ -99,9 +99,14 @@ const props = defineProps<Props>();
                 </div>
 
                 <div class="flex items-center gap-4">
-                    <Button :disabled="processing" data-test="update-profile-button">
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        :disabled="processing"
+                        data-test="update-profile-button"
+                    >
                         Guardar
-                    </Button>
+                    </button>
                 </div>
             </Form>
         </section>
@@ -166,9 +171,14 @@ const props = defineProps<Props>();
                 </div>
 
                 <div class="flex items-center gap-4">
-                    <Button :disabled="processing" data-test="update-password-button">
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        :disabled="processing"
+                        data-test="update-password-button"
+                    >
                         Guardar password
-                    </Button>
+                    </button>
                 </div>
             </Form>
 

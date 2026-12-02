@@ -41,9 +41,13 @@ const passwordInput = useTemplateRef('passwordInput');
             </div>
             <Dialog>
                 <DialogTrigger as-child>
-                    <Button variant="destructive" data-test="delete-user-button"
-                        >Eliminar conta</Button
+                    <button
+                        type="button"
+                        class="btn btn-danger"
+                        data-test="delete-user-button"
                     >
+                        Eliminar conta
+                    </button>
                 </DialogTrigger>
                 <DialogContent>
                     <Form
