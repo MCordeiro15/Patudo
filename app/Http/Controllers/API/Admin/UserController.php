@@ -81,6 +81,10 @@ class UserController extends Controller
 
     public function suspend(Request $request, User $user)
     {
+        if ($response = $this->moderationTargetError($request, $user)) {
+            return $response;
+        }
+
         if ($user->account_status === 'banned') {
             return response()->json(['message' => 'Uma conta banida não pode ser suspensa temporariamente.'], 409);
         }
@@ -110,6 +114,10 @@ class UserController extends Controller
 
     public function ban(Request $request, User $user)
     {
+        if ($response = $this->moderationTargetError($request, $user)) {
+            return $response;
+        }
+
         $validated = $request->validate([
             'reason' => ['required', 'string', 'max:2000'],
             'message' => ['required', 'string', 'max:2000'],
@@ -134,6 +142,10 @@ class UserController extends Controller
 
     public function sendWarning(Request $request, User $user): JsonResponse
     {
+        if ($response = $this->moderationTargetError($request, $user)) {
+            return $response;
+        }
+
         $validated = $request->validate([
             'message' => ['required', 'string', 'max:2000'],
         ]);
@@ -181,6 +193,17 @@ class UserController extends Controller
                 'note' => $note,
             ]);
         }
+    }
+
+    private function moderationTargetError(Request $request, User $user): ?JsonResponse
+    {
+        if ($user->isAdmin() || (int) $request->user()->getAuthIdentifier() === (int) $user->getKey()) {
+            return response()->json([
+                'message' => 'Não é possível moderar contas de administradores ou a própria conta.',
+            ], 422);
+        }
+
+        return null;
     }
 
     /** @return array<string, mixed> */

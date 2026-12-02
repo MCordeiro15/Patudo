@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\API\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\API\Admin\ReportsController as AdminReportsController;
 use App\Http\Controllers\API\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\API\Admin\SupportTicketController as AdminSupportTicketController;
@@ -19,7 +20,6 @@ use App\Http\Controllers\API\ReviewController;
 use App\Http\Controllers\API\SupportTicketMessageController;
 use App\Http\Controllers\API\SupportTicketsController;
 use App\Http\Controllers\API\UserController;
-use App\Http\Controllers\API\Admin\BookingController as AdminBookingController;
 use App\Http\Middleware\EnsureAccountActive;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -73,7 +73,6 @@ Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function 
     Route::get('/me', [AuthController::class, 'myInformation']);
 
     // Users
-    Route::post('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->middleware('can:admin');
     Route::apiResource('users', UserController::class);
 
     // Petsitters

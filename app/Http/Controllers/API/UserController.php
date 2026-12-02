@@ -4,6 +4,7 @@
  * Controlador API para gestão de utilizadores (admin). Fornece endpoints para listar, ver, atualizar e suspender contas de utilizadores.
  * API controller for user management (admin). Provides endpoints to list, view, update, and suspend user accounts.
  */
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -42,7 +43,7 @@ class UserController extends Controller
         ]);
 
         // Limpar o phone para apenas 9 dígitos numéricos
-        if (!empty($data['phone'])) {
+        if (! empty($data['phone'])) {
             $data['phone'] = preg_replace('/\D/', '', $data['phone']);
             $data['phone'] = substr($data['phone'], 0, 9);
         }
@@ -77,8 +78,8 @@ class UserController extends Controller
         Gate::authorize('update', $user);
 
         $data = $request->validate([
-            'name' => ['sometimes', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u', 'unique:users,name,' . $user->id],
-            'email' => 'sometimes|email|unique:users,email,' . $user->id,
+            'name' => ['sometimes', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u', 'unique:users,name,'.$user->id],
+            'email' => 'sometimes|email|unique:users,email,'.$user->id,
             'phone' => 'nullable|string|max:20',
             'location' => 'nullable|string|max:255',
             'about' => 'nullable|string|max:1000',
@@ -86,14 +87,14 @@ class UserController extends Controller
         ]);
 
         // Limpar o phone para apenas 9 dígitos numéricos
-        if (!empty($data['phone'])) {
+        if (! empty($data['phone'])) {
             $data['phone'] = substr(preg_replace('/\D/', '', $data['phone']), 0, 9);
         }
 
         // Foto: guardar como base64 na base de dados
         if ($request->hasFile('avatar')) {
             $file = $request->file('avatar');
-            $data['avatar'] = 'data:' . $file->getMimeType() . ';base64,' . base64_encode($file->get());
+            $data['avatar'] = 'data:'.$file->getMimeType().';base64,'.base64_encode($file->get());
         } else {
             unset($data['avatar']);
         }
@@ -114,19 +115,5 @@ class UserController extends Controller
         $user->delete();
 
         return response()->noContent();
-    }
-
-    /**
-     * Suspende a conta de um utilizador (apenas admin). Impede login até ser reativada.
-     * Suspends a user's account (admin only). Prevents login until reactivated.
-     */
-    public function suspend(User $user)
-    {
-        Gate::authorize('suspend', $user);
-
-        $user->account_status = 'suspended';
-        $user->save();
-
-        return new UserResource($user);
     }
 }

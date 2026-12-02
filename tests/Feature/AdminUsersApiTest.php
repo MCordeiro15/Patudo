@@ -129,6 +129,52 @@ test('admin can suspend a user and send a notification warning', function () {
         ]);
 });
 
+test('admin moderation rejects administrator and self targets for every action', function () {
+    $admin = User::factory()->admin()->create();
+    $otherAdmin = User::factory()->admin()->create();
+    $targets = [$otherAdmin, $admin];
+    $actions = [
+        'ban' => [
+            'reason' => 'Violação das regras',
+            'message' => 'A sua conta foi banida.',
+        ],
+        'suspend' => [
+            'duration_days' => 7,
+            'reason' => 'Violação das regras',
+            'message' => 'A sua conta foi suspensa.',
+        ],
+        'warning' => [
+            'message' => 'Reveja as regras da comunidade.',
+        ],
+    ];
+
+    $this->actingAs($admin);
+
+    foreach ($targets as $target) {
+        foreach ($actions as $action => $payload) {
+            $this->postJson("/api/admin/users/{$target->id}/{$action}", $payload)
+                ->assertUnprocessable();
+        }
+    }
+
+    expect($admin->fresh()->account_status)->toBe('active')
+        ->and($otherAdmin->fresh()->account_status)->toBe('active');
+    $this->assertDatabaseCount('notifications', 0);
+});
+
+test('legacy user suspend route no longer exists', function () {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+
+    $this->actingAs($admin)
+        ->postJson("/api/users/{$user->id}/suspend", [
+            'duration_days' => 7,
+            'reason' => 'Violação das regras',
+            'message' => 'A sua conta foi suspensa.',
+        ])
+        ->assertNotFound();
+});
+
 test('admin can create and read internal notes while non admins are forbidden', function () {
     $admin = User::factory()->admin()->create();
     $user = User::factory()->create();
