@@ -58,6 +58,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'is_admin' => 'boolean',
             'is_petsitter' => 'boolean',
             'suspended_until' => 'datetime',
+            'last_login_at' => 'datetime',
             'weekly_summary_enabled' => 'boolean',
         ];
     }

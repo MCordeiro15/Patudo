@@ -9,6 +9,7 @@ use App\Models\Animal;
 use App\Models\Booking;
 use App\Models\Notification;
 use App\Models\Post;
+use App\Models\Review;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\UserNote;
@@ -63,8 +64,32 @@ class UserController extends Controller
     public function show(Request $request, User $user)
     {
         $data = (new AdminUserResource($user))->resolve($request);
+        $petsitter = $user->petsitter;
+        $data['location'] = $petsitter?->service_location ?? $petsitter?->city ?? $user->location;
         $data['animals'] = $user->animals()
             ->get(['id', 'name', 'species', 'breed', 'size', 'sex', 'age', 'weight', 'photo', 'special_needs']);
+        $data['services'] = $petsitter?->services()
+            ->orderBy('type')
+            ->get(['id', 'type', 'price'])
+            ->map(fn ($service) => [
+                'id' => $service->id,
+                'type' => $service->type,
+                'price' => (float) $service->price,
+            ])
+            ->values() ?? collect();
+        $reviews = $petsitter?->reviews()->with('booking.user')->latest()->get() ?? collect();
+        $visibleReviews = $reviews->reject(fn (Review $review) => $review->status === Review::REMOVED);
+        $averageRating = $visibleReviews->avg('star_rating');
+        $data['average_rating'] = $averageRating === null ? null : round((float) $averageRating, 2);
+        $data['reviews_count'] = $visibleReviews->count();
+        $data['reviews'] = $reviews->map(fn (Review $review) => [
+            'id' => $review->id,
+            'star_rating' => $review->star_rating,
+            'comment' => $review->comment,
+            'status' => $review->status,
+            'author' => $review->booking?->user?->name,
+            'created_at' => $review->created_at,
+        ])->values();
         $data['counts'] = [
             'animals' => $data['animals']->count(),
             'bookings' => Booking::where(fn (Builder $query) => $query

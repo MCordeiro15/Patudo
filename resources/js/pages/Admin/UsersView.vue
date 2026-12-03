@@ -91,18 +91,48 @@ const adminAvatar = computed(
 
 const users = ref<AdminUser[]>([]);
 const meta = ref<PaginationMeta>({ current_page: 1, last_page: 1, per_page: 8, total: 0, from: null, to: null });
-const filters = reactive({ search: '', type: '' as UserType | '', status: '' as AccountStatus | '', page: 1 });
+const initialParams = new URLSearchParams(
+    typeof window === 'undefined' ? new URL(page.url, 'http://localhost').search : window.location.search,
+);
+const initialType = initialParams.get('type') ?? '';
+const initialStatus = initialParams.get('status') ?? '';
+const filters = reactive({
+    search: initialParams.get('search') ?? '',
+    type: (typeFilters.some((filter) => filter.value === initialType) ? initialType : '') as UserType | '',
+    status: (['active', 'pending', 'suspended', 'banned'].includes(initialStatus) ? initialStatus : '') as AccountStatus | '',
+    page: Math.max(1, Number.parseInt(initialParams.get('page') ?? '1', 10) || 1),
+});
 const loading = ref(true);
 const loadError = ref('');
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-async function loadUsers() {
-    loading.value = true;
-    loadError.value = '';
-    const params = new URLSearchParams({ page: String(filters.page) });
+function filterParams() {
+    const params = new URLSearchParams();
+    if (filters.page > 1) params.set('page', String(filters.page));
     if (filters.search.trim()) params.set('search', filters.search.trim());
     if (filters.type) params.set('type', filters.type);
     if (filters.status) params.set('status', filters.status);
+    return params;
+}
+
+function updateListUrl() {
+    const query = filterParams().toString();
+    const url = `/admin/users${query ? `?${query}` : ''}`;
+    if (typeof window !== 'undefined' && `${window.location.pathname}${window.location.search}` !== url) {
+        window.history.replaceState(window.history.state, '', url);
+    }
+}
+
+function userDetailHref(userId: number) {
+    const query = filterParams().toString();
+    return `/admin/users/${userId}${query ? `?${query}` : ''}`;
+}
+
+async function loadUsers() {
+    loading.value = true;
+    loadError.value = '';
+    const params = filterParams();
+    updateListUrl();
     try {
         const payload = await api<{ data: AdminUser[]; meta: PaginationMeta }>(`/api/admin/users?${params}`);
         users.value = payload.data;
@@ -117,6 +147,7 @@ async function loadUsers() {
 function goTo(target: number) {
     if (target < 1 || target > meta.value.last_page || target === filters.page) return;
     filters.page = target;
+    updateListUrl();
     void loadUsers();
 }
 
@@ -124,8 +155,9 @@ watch(
     () => [filters.search, filters.type, filters.status],
     () => {
         clearTimeout(searchTimer);
+        filters.page = 1;
+        updateListUrl();
         searchTimer = setTimeout(() => {
-            filters.page = 1;
             void loadUsers();
         }, 300);
     },
@@ -267,14 +299,14 @@ onUnmounted(() => clearTimeout(searchTimer));
                                 <td>{{ u.location || '—' }}</td>
                                 <td>{{ formatDate(u.created_at, shortDate) }}</td>
                                 <td>
-                                    <span class="status-pill" :class="`status-${u.account_status}`">
+                                    <span class="status-pill" :class="[`status-${u.account_status}`, { danger: u.account_status === 'suspended' }]">
                                         <component :is="statusIcon[u.account_status]" :size="14" :stroke-width="2.5" />
                                         {{ statusLabel[u.account_status] }}
                                     </span>
                                 </td>
                                 <td class="actions-cell">
                                     <div class="row-actions">
-                                        <Link :href="`/admin/users/${u.id}`" class="view-button">Ver</Link>
+                                        <Link :href="userDetailHref(u.id)" class="view-button">Ver</Link>
                                     </div>
                                 </td>
                             </tr>
@@ -698,9 +730,9 @@ th:first-child {
     color: var(--patudo-castanhoDark, #2e1d14);
 }
 
-.status-suspended {
-    background: #ef4444;
-    border-color: #ef4444;
+.status-pill.danger {
+    background: #dc3545;
+    border-color: #dc3545;
     color: #fff;
 }
 

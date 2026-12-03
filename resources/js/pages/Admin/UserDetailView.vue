@@ -7,6 +7,7 @@ import logoPatudo from '@/../../assets/logoPatudo.svg';
 type AccountStatus = 'active' | 'pending' | 'suspended' | 'banned';
 type UserType = 'owner' | 'petsitter' | 'admin';
 type ModerationAction = 'suspend' | 'ban' | 'warning';
+type ReviewStatus = 'published' | 'flagged' | 'removed';
 
 interface Activity {
     type: string;
@@ -28,6 +29,21 @@ interface AdminAnimal {
     special_needs: string | null;
 }
 
+interface AdminReview {
+    id: number;
+    star_rating: number;
+    comment: string | null;
+    status: ReviewStatus;
+    author: string | null;
+    created_at: string;
+}
+
+interface AdminPetsitterService {
+    id: number;
+    type: string;
+    price: number;
+}
+
 interface AdminUser {
     id: number;
     name: string;
@@ -41,9 +57,10 @@ interface AdminUser {
     suspension_reason: string | null;
     created_at: string;
     last_login_at?: string | null;
-    services?: string[] | null;
-    experience_years?: number | null;
+    services?: AdminPetsitterService[] | null;
     average_rating?: number | null;
+    reviews_count?: number;
+    reviews: AdminReview[];
     counts?: Record<string, number>;
     animals: AdminAnimal[];
     recent_activity?: Activity[];
@@ -96,6 +113,7 @@ const navigation: { label: string; href: string; badge?: string }[] = [
 
 const typeLabels: Record<UserType, string> = { owner: 'Dono', petsitter: 'Cuidador', admin: 'Administrador' };
 const statusLabels: Record<AccountStatus, string> = { active: 'Ativo', pending: 'Pendente', suspended: 'Suspenso', banned: 'Banido' };
+const reviewStatusLabels: Record<ReviewStatus, string> = { published: 'Publicada', flagged: 'Sinalizada', removed: 'Removida' };
 const statusIcons = { active: Check, pending: Clock, suspended: X, banned: X };
 const actionLabels: Record<ModerationAction, string> = { suspend: 'Suspender conta', ban: 'Banir conta', warning: 'Enviar aviso' };
 const submitLabels: Record<ModerationAction, string> = { suspend: 'Confirmar suspensão', ban: 'Confirmar banimento', warning: 'Enviar aviso' };
@@ -109,6 +127,16 @@ const fields: { key: 'reason' | 'message' | 'note'; label: string; rows: number;
 const isCurrentPage = (href: string) => page.url.startsWith(href);
 const menuCounts = computed(() => (page.props.adminCounts ?? {}) as Record<string, number>);
 const badgeCount = (key?: string) => (key ? (menuCounts.value[key] ?? 0) : 0);
+const usersReturnUrl = computed(() => {
+    const currentParams = new URL(page.url, 'http://localhost').searchParams;
+    const params = new URLSearchParams();
+    for (const key of ['search', 'type', 'status', 'page']) {
+        const value = currentParams.get(key);
+        if (value) params.set(key, value);
+    }
+    const query = params.toString();
+    return `/admin/users${query ? `?${query}` : ''}`;
+});
 
 function formatDate(value?: string | null) {
     if (!value) return '—';
@@ -131,11 +159,11 @@ const rating = computed(() => {
     return value == null ? null : Number(value).toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 });
 
-// Campos do cartão "Dados da conta"; Serviços e Experiência só existem para cuidadores.
+// Campos do cartão "Dados da conta"; Serviços só existem para cuidadores.
 const details = computed(() => {
     const u = user.value;
     if (!u) return [];
-    const items: { label: string; value: string | null }[] = [
+    const items: { label: string; value: string | null; services?: AdminPetsitterService[] | null }[] = [
         { label: 'Email', value: u.email },
         { label: 'Telemóvel', value: u.phone || null },
         { label: 'Localização', value: u.location || null },
@@ -144,11 +172,7 @@ const details = computed(() => {
         { label: 'Último acesso', value: u.last_login_at ? formatDate(u.last_login_at) : null },
     ];
     if (u.type === 'petsitter') {
-        const years = u.experience_years;
-        items.push(
-            { label: 'Serviços', value: u.services?.length ? u.services.join(', ') : null },
-            { label: 'Experiência', value: years == null ? null : `${years} ${years === 1 ? 'ano' : 'anos'}` },
-        );
+        items.push({ label: 'Serviços', value: null, services: u.services });
     }
     return items;
 });
@@ -159,7 +183,7 @@ const stats = computed(() => {
     const items = [{ label: 'Reservas', value: String(u.counts?.bookings ?? 0) }];
     items.push(
         u.type === 'petsitter'
-            ? { label: 'Avaliação', value: rating.value ? `★ ${rating.value}` : '—' }
+            ? { label: 'Avaliação', value: rating.value ? `★ ${rating.value} (${u.reviews_count ?? 0})` : '—' }
             : { label: 'Animais', value: String(u.counts?.animals ?? 0) },
     );
     items.push({ label: 'Denúncias', value: String(u.counts?.reports ?? 0) });
@@ -308,7 +332,7 @@ onUnmounted(() => { requestId++; });
 
         <main class="admin-main patudo-content">
             <header class="top-bar">
-                <Link href="/admin/users" class="back-link"><ChevronLeft :size="18" /> Voltar a Utilizadores</Link>
+                <Link :href="usersReturnUrl" class="back-link"><ChevronLeft :size="18" /> Voltar a Utilizadores</Link>
                 <div class="admin-chip">
                     <span>{{ adminName }}</span>
                     <img
@@ -386,7 +410,14 @@ onUnmounted(() => { requestId++; });
                             <dl class="detail-list">
                                 <div v-for="item in details" :key="item.label">
                                     <dt>{{ item.label }}</dt>
-                                    <dd :class="{ empty: !item.value }">{{ item.value || 'Não indicado' }}</dd>
+                                    <dd v-if="item.label === 'Serviços' && item.services?.length">
+                                        <ul class="service-list">
+                                            <li v-for="service in item.services" :key="service.id">
+                                                {{ service.type }} ({{ Number(service.price).toLocaleString('pt-PT', { maximumFractionDigits: 2 }) }} €)
+                                            </li>
+                                        </ul>
+                                    </dd>
+                                    <dd v-else :class="{ empty: !item.value }">{{ item.value || 'Não indicado' }}</dd>
                                 </div>
                             </dl>
                         </section>
@@ -450,6 +481,26 @@ onUnmounted(() => { requestId++; });
                                 <strong>{{ stat.value }}</strong>
                             </div>
                         </div>
+
+                        <section v-if="user.type === 'petsitter'" class="card info-card">
+                            <div class="review-title-row">
+                                <h2>Avaliações</h2>
+                                <span>{{ user.reviews_count ?? 0 }} consideradas na média</span>
+                            </div>
+                            <ul v-if="user.reviews.length" class="review-list">
+                                <li v-for="review in user.reviews" :key="review.id" class="review-item">
+                                    <div class="review-heading">
+                                        <strong class="review-rating">★ {{ review.star_rating }}/5</strong>
+                                        <span class="review-status" :class="`review-status-${review.status}`">
+                                            {{ reviewStatusLabels[review.status] }}
+                                        </span>
+                                    </div>
+                                    <p class="review-author">{{ review.author || 'Autor não disponível' }} · {{ formatDate(review.created_at) }}</p>
+                                    <p class="review-comment">{{ review.comment || 'Sem comentário.' }}</p>
+                                </li>
+                            </ul>
+                            <p v-else class="muted-copy">Este cuidador ainda não recebeu avaliações.</p>
+                        </section>
 
                         <section class="card info-card">
                             <h2>Atividade recente</h2>
@@ -813,6 +864,84 @@ onUnmounted(() => { requestId++; });
     font-size: 0.78rem;
 }
 
+.review-title-row,
+.review-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.review-title-row h2 {
+    margin-bottom: 12px;
+}
+
+.review-title-row > span {
+    margin-bottom: 12px;
+    color: var(--patudo-castanhoMid, #7a6657);
+    font-size: 0.75rem;
+}
+
+.review-list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.review-item {
+    padding-bottom: 12px;
+    border-bottom: 1.5px solid var(--line);
+}
+
+.review-item:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.review-rating {
+    color: var(--patudo-terracota, #c2410c);
+    font-size: 0.9rem;
+}
+
+.review-status {
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.review-status-published {
+    color: #35553a;
+    background: #e4efe4;
+}
+
+.review-status-flagged {
+    color: #79500d;
+    background: #fff0c9;
+}
+
+.review-status-removed {
+    color: #7b342e;
+    background: #f7e1dc;
+}
+
+.review-author,
+.review-comment {
+    margin: 5px 0 0;
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+}
+
+.review-author {
+    color: var(--patudo-castanhoMid, #7a6657);
+}
+
+.review-comment {
+    white-space: pre-wrap;
+}
+
 .detail-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -836,6 +965,18 @@ onUnmounted(() => { requestId++; });
 .detail-list dd.empty {
     color: var(--patudo-castanhoMid, #7a6657);
     font-weight: 500;
+}
+
+.service-list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-left: 18px;
+    list-style: disc;
+}
+
+.service-list li::first-letter {
+    text-transform: uppercase;
 }
 
 .stat-grid {

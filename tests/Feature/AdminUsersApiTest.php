@@ -4,6 +4,7 @@ use App\Models\Animal;
 use App\Models\Booking;
 use App\Models\Notification;
 use App\Models\Petsitter;
+use App\Models\Review;
 use App\Models\SupportTicket;
 use App\Models\User;
 
@@ -100,6 +101,29 @@ test('admin can see user account data, counts, and recent activity', function ()
         ->assertJsonFragment(['type' => 'animal']);
 });
 
+test('admin user detail includes the last access timestamp', function () {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create(['last_login_at' => now()->subDay()]);
+
+    $response = $this->actingAs($admin)->getJson("/api/admin/users/{$user->id}")->assertOk();
+
+    expect($response->json('data.last_login_at'))
+        ->toBe($user->fresh()->last_login_at->toJSON());
+});
+
+test('admin user detail uses the petsitters service location when user location is empty', function () {
+    $admin = User::factory()->admin()->create();
+    $petsitterUser = User::factory()->petsitter()->create(['location' => null]);
+    Petsitter::factory()->create([
+        'user_id' => $petsitterUser->id,
+        'service_location' => 'Ribeira Grande',
+    ]);
+
+    $this->actingAs($admin)->getJson("/api/admin/users/{$petsitterUser->id}")
+        ->assertOk()
+        ->assertJsonPath('data.location', 'Ribeira Grande');
+});
+
 test('admin can see animals associated with an owner', function () {
     $admin = User::factory()->admin()->create();
     $owner = User::factory()->create();
@@ -133,6 +157,79 @@ test('admin can see animals associated with an owner', function () {
         ->assertOk()
         ->assertJsonCount(0, 'data.animals')
         ->assertJsonPath('data.counts.animals', 0);
+});
+
+test('admin can see a petsitters rating and reviews', function () {
+    $admin = User::factory()->admin()->create();
+    $petsitterUser = User::factory()->petsitter()->create();
+    Petsitter::factory()->create(['user_id' => $petsitterUser->id]);
+
+    $createReview = function (string $authorName, int $rating, string $status, ?string $comment) use ($petsitterUser) {
+        $author = User::factory()->create(['name' => $authorName]);
+        $booking = Booking::create([
+            'user_id' => $author->id,
+            'petsitter_id' => $petsitterUser->id,
+            'start_date' => now()->subDays(5)->toDateString(),
+            'end_date' => now()->subDays(3)->toDateString(),
+            'status' => 'completed',
+            'total_price' => 30,
+        ]);
+
+        return Review::forceCreate([
+            'booking_id' => $booking->id,
+            'petsitter_id' => $petsitterUser->id,
+            'star_rating' => $rating,
+            'status' => $status,
+            'comment' => $comment,
+        ]);
+    };
+
+    $published = $createReview('Carla Dias', 5, Review::PUBLISHED, 'Excelente cuidador!');
+    $flagged = $createReview('Rui Costa', 4, Review::FLAGGED, null);
+    $removed = $createReview('Ana Silva', 1, Review::REMOVED, 'Avaliação removida');
+
+    $this->actingAs($admin)->getJson("/api/admin/users/{$petsitterUser->id}")
+        ->assertOk()
+        ->assertJsonPath('data.average_rating', 4.5)
+        ->assertJsonPath('data.reviews_count', 2)
+        ->assertJsonCount(3, 'data.reviews')
+        ->assertJsonFragment([
+            'id' => $published->id,
+            'star_rating' => 5,
+            'comment' => 'Excelente cuidador!',
+            'status' => Review::PUBLISHED,
+            'author' => 'Carla Dias',
+        ])
+        ->assertJsonFragment([
+            'id' => $flagged->id,
+            'star_rating' => 4,
+            'comment' => null,
+            'status' => Review::FLAGGED,
+            'author' => 'Rui Costa',
+        ])
+        ->assertJsonFragment([
+            'id' => $removed->id,
+            'status' => Review::REMOVED,
+            'author' => 'Ana Silva',
+        ]);
+});
+
+test('admin can see a petsitters services and prices', function () {
+    $admin = User::factory()->admin()->create();
+    $petsitterUser = User::factory()->petsitter()->create();
+    $petsitter = Petsitter::factory()->approved()->create(['user_id' => $petsitterUser->id]);
+    $walkService = $petsitter->services()->create(['type' => 'Passeio', 'price' => 12.5]);
+    $sittingService = $petsitter->services()->create(['type' => 'Pet sitting', 'price' => 25]);
+
+    $this->actingAs($admin)->getJson("/api/admin/users/{$petsitterUser->id}")
+        ->assertOk()
+        ->assertJsonCount(2, 'data.services')
+        ->assertJsonPath('data.services.0.id', $walkService->id)
+        ->assertJsonPath('data.services.0.type', 'Passeio')
+        ->assertJsonPath('data.services.0.price', 12.5)
+        ->assertJsonPath('data.services.1.id', $sittingService->id)
+        ->assertJsonPath('data.services.1.type', 'Pet sitting')
+        ->assertJsonPath('data.services.1.price', 25);
 });
 
 test('admin can suspend a user and send a notification warning', function () {

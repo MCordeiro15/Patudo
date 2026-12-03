@@ -28,6 +28,7 @@ class AdminUserResource extends JsonResource
             'suspended_until' => $this->suspended_until,
             'suspension_reason' => $this->suspension_reason,
             'email_verified_at' => $this->email_verified_at,
+            'last_login_at' => $this->last_login_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
