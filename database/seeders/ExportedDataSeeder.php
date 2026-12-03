@@ -307,6 +307,16 @@ class ExportedDataSeeder extends Seeder
       'created_at' => '2026-12-02 16:11:24',
       'updated_at' => '2026-12-02 16:11:24',
     ),
+    2 => 
+    array (
+      'id' => 3,
+      'booking_id' => 20,
+      'old_status' => 'approved',
+      'new_status' => 'completed',
+      'changed_by' => 17,
+      'created_at' => '2026-12-03 11:55:33',
+      'updated_at' => '2026-12-03 11:55:33',
+    ),
   ),
 );
         foreach (['user_notes', 'support_tickets', 'post_favourites', 'favourites', 'petsitter_availabilities'] as $table) {
@@ -343,6 +353,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   1 => 
   array (
@@ -364,6 +375,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   2 => 
   array (
@@ -385,6 +397,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   3 => 
   array (
@@ -406,6 +419,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   4 => 
   array (
@@ -427,6 +441,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   5 => 
   array (
@@ -448,6 +463,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   6 => 
   array (
@@ -460,7 +476,7 @@ class ExportedDataSeeder extends Seeder
     'is_admin' => 1,
     'account_status' => 'active',
     'created_at' => '2026-11-27 10:23:42',
-    'updated_at' => '2026-11-27 10:23:42',
+    'updated_at' => '2026-12-03 12:14:30',
     'two_factor_confirmed_at' => NULL,
     'is_petsitter' => 0,
     'location' => NULL,
@@ -469,6 +485,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => '2026-12-03 12:14:30',
   ),
   7 => 
   array (
@@ -490,6 +507,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   8 => 
   array (
@@ -502,7 +520,7 @@ class ExportedDataSeeder extends Seeder
     'is_admin' => 0,
     'account_status' => 'active',
     'created_at' => '2026-11-27 10:23:42',
-    'updated_at' => '2026-12-02 14:50:02',
+    'updated_at' => '2026-12-03 12:14:20',
     'two_factor_confirmed_at' => NULL,
     'is_petsitter' => 0,
     'location' => NULL,
@@ -511,6 +529,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => '2026-12-03 12:14:20',
   ),
   9 => 
   array (
@@ -532,6 +551,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   10 => 
   array (
@@ -553,6 +573,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   11 => 
   array (
@@ -574,6 +595,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   12 => 
   array (
@@ -595,6 +617,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   13 => 
   array (
@@ -616,6 +639,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   14 => 
   array (
@@ -637,6 +661,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   15 => 
   array (
@@ -658,6 +683,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
   16 => 
   array (
@@ -670,7 +696,7 @@ class ExportedDataSeeder extends Seeder
     'is_admin' => 0,
     'account_status' => 'active',
     'created_at' => '2026-11-27 10:23:42',
-    'updated_at' => '2026-11-28 11:08:24',
+    'updated_at' => '2026-12-03 12:14:26',
     'two_factor_confirmed_at' => NULL,
     'is_petsitter' => 1,
     'location' => NULL,
@@ -679,6 +705,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
+    'last_login_at' => '2026-12-03 12:14:26',
   ),
   17 => 
   array (
@@ -700,6 +727,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => '2026-12-09 15:47:26',
     'suspension_reason' => 'teste',
     'weekly_summary_enabled' => 1,
+    'last_login_at' => NULL,
   ),
 );
         $userColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('users'));
@@ -879,11 +907,11 @@ class ExportedDataSeeder extends Seeder
     'approval_status' => 'approved',
     'identification_documents' => 'identification-documents/17/Siqq79TYP7PrxYRjynQxTGR2Bh5ljYDdmQkNB9QM.jpg',
     'created_at' => '2026-11-26 19:36:02',
-    'updated_at' => '2026-11-28 11:09:41',
+    'updated_at' => '2026-12-03 11:55:52',
     'availability_days' => '["monday","tuesday","wednesday","thursday","friday"]',
     'profile_photo' => NULL,
     'city' => NULL,
-    'average_rating' => 5,
+    'average_rating' => 3.67,
     'short_bio' => NULL,
     'postal_code' => '9600-580',
   ),
@@ -1599,10 +1627,10 @@ class ExportedDataSeeder extends Seeder
     'petsitter_id' => 17,
     'start_date' => '2026-12-02',
     'end_date' => '2026-12-02',
-    'status' => 'approved',
+    'status' => 'completed',
     'total_price' => 10,
     'created_at' => '2026-11-27 10:25:23',
-    'updated_at' => '2026-12-02 16:11:24',
+    'updated_at' => '2026-12-03 11:55:33',
     'service_id' => 4,
     'message' => NULL,
     'zone' => 'Ribeira Grande',
@@ -1689,7 +1717,7 @@ class ExportedDataSeeder extends Seeder
             Booking::forceCreate($bookingCreateData);
         }
 
-        // Export Reviews (9 reviews)
+        // Export Reviews (10 reviews)
         $reviews = array (
   0 => 
   array (
@@ -1788,6 +1816,17 @@ class ExportedDataSeeder extends Seeder
     'comment' => NULL,
     'created_at' => '2026-11-28 12:39:35',
     'updated_at' => '2026-11-28 12:39:35',
+    'status' => 'published',
+  ),
+  9 => 
+  array (
+    'id' => 10,
+    'booking_id' => 20,
+    'petsitter_id' => 17,
+    'star_rating' => 1,
+    'comment' => NULL,
+    'created_at' => '2026-12-03 11:55:52',
+    'updated_at' => '2026-12-03 11:55:52',
     'status' => 'published',
   ),
 );
@@ -1904,7 +1943,7 @@ class ExportedDataSeeder extends Seeder
             }
         }
 
-        // Export Notifications (26 notifications)
+        // Export Notifications (27 notifications)
         if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
             $notificationColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('notifications'));
             $notifications = array (
@@ -2218,6 +2257,18 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-12-02 16:11:24',
     'updated_at' => '2026-12-02 16:11:24',
     'booking_id' => 24,
+    'support_ticket_id' => NULL,
+  ),
+  26 => 
+  array (
+    'id' => 27,
+    'user_id' => 9,
+    'type' => 'booking',
+    'message' => 'A reserva foi concluída.',
+    'read_at' => NULL,
+    'created_at' => '2026-12-03 11:55:33',
+    'updated_at' => '2026-12-03 11:55:33',
+    'booking_id' => 20,
     'support_ticket_id' => NULL,
   ),
 );
