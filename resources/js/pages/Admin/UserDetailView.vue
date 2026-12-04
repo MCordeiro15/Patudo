@@ -38,6 +38,14 @@ interface AdminReview {
     created_at: string;
 }
 
+interface AdminPost {
+    id: number;
+    title: string | null;
+    description: string;
+    photos: string[];
+    created_at: string;
+}
+
 interface AdminPetsitterService {
     id: number;
     type: string;
@@ -63,6 +71,7 @@ interface AdminUser {
     reviews: AdminReview[];
     counts?: Record<string, number>;
     animals: AdminAnimal[];
+    posts: AdminPost[];
     recent_activity?: Activity[];
 }
 
@@ -445,6 +454,24 @@ onUnmounted(() => { requestId++; });
                                 </li>
                             </ul>
                             <p v-else class="muted-copy">Este utilizador ainda não tem animais associados.</p>
+                        </section>
+
+                        <section v-if="user.type === 'petsitter'" class="card info-card">
+                            <h2>Publicações</h2>
+                            <ul v-if="user.posts?.length" class="animal-list">
+                                <li v-for="post in user.posts" :key="post.id" class="animal-item">
+                                    <img v-if="post.photos.length" :src="post.photos[0]" :alt="post.title || 'Publicação'" class="animal-photo" />
+                                    <span v-else class="animal-photo animal-photo-empty" aria-hidden="true">📝</span>
+                                    <div class="animal-copy">
+                                        <strong>{{ post.title || 'Sem título' }}</strong>
+                                        <p class="animal-facts">
+                                            {{ formatDate(post.created_at) }}<span v-if="post.photos.length"> · {{ post.photos.length }} {{ post.photos.length === 1 ? 'foto' : 'fotos' }}</span>
+                                        </p>
+                                        <p class="post-description">{{ post.description }}</p>
+                                    </div>
+                                </li>
+                            </ul>
+                            <p v-else class="muted-copy">Este cuidador ainda não publicou nada.</p>
                         </section>
 
                         <section class="card info-card">
@@ -868,6 +895,18 @@ onUnmounted(() => { requestId++; });
 .animal-copy .animal-needs {
     margin-top: 6px;
     font-size: 0.78rem;
+}
+
+/* Publicações do cuidador (usam o mesmo cartão dos animais); o texto fica limitado a 3 linhas */
+.animal-copy .post-description {
+    display: -webkit-box;
+    margin-top: 6px;
+    overflow: hidden;
+    color: var(--patudo-castanhoDark, #2e1d14);
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
 }
 
 .review-title-row,
