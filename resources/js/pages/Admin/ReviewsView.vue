@@ -4,6 +4,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Check, ChevronLeft, ChevronRight, Flag, Search, X } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
 import logoPatudo from '../../../../assets/logoPatudo.svg';
 
 type ReviewStatus = 'published' | 'flagged' | 'removed';
@@ -82,9 +83,12 @@ const statusLabels: Record<ReviewStatus, string> = {
 const reviews = ref<AdminReview[]>([]);
 const counts = ref<Counts>({ all: 0, published: 0, flagged: 0, removed: 0 });
 const meta = ref({ from: 0, to: 0, total: 0 });
-const status = ref<StatusFilter>('all');
-const search = ref('');
-const page = ref(1);
+const listParams = getAdminListParams('/admin/reviews', inertiaPage.url);
+const initialStatus = listParams.get('status');
+const initialPage = Number.parseInt(listParams.get('page') ?? '1', 10);
+const status = ref<StatusFilter>(['all', 'published', 'flagged', 'removed'].includes(initialStatus ?? '') ? (initialStatus as StatusFilter) : 'all');
+const search = ref(listParams.get('search') ?? '');
+const page = ref(Number.isFinite(initialPage) && initialPage > 0 ? initialPage : 1);
 const lastPage = ref(1);
 const loading = ref(false);
 const error = ref('');
@@ -101,8 +105,16 @@ const tabs = computed<{ key: StatusFilter; label: string }[]>(() => [
     { key: 'removed', label: 'Removidas' },
 ]);
 
+function persistFilters(pageNumber = page.value) {
+    const params = new URLSearchParams({ status: status.value });
+    if (search.value.trim()) params.set('search', search.value.trim());
+    if (pageNumber > 1) params.set('page', String(pageNumber));
+    saveAdminListParams('/admin/reviews', params);
+}
+
 // GET /api/admin/reviews (filtro por estado, pesquisa e página)
 const loadReviews = async () => {
+    persistFilters();
     const current = ++requestId;
     loading.value = true;
     error.value = '';
@@ -146,6 +158,7 @@ const setFilter = (value: StatusFilter) => {
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(search, () => {
     clearTimeout(searchTimer);
+    persistFilters(1);
     searchTimer = setTimeout(() => {
         page.value = 1;
         void loadReviews();
@@ -201,6 +214,7 @@ const pageNumbers = computed(() => {
 const lastShown = computed(() => pageNumbers.value[pageNumbers.value.length - 1] ?? 1);
 
 onMounted(() => {
+    persistFilters();
     void loadReviews();
 });
 

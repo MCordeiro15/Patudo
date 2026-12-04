@@ -7,9 +7,10 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronRight, FileText, Search, X } from '@lucide/vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 import ModalRejectVerification from '@/pages/Modals/ModalRejectVerification.vue';
+import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
 
 type Status = 'pending' | 'approved' | 'rejected';
 
@@ -107,11 +108,13 @@ const reasonCodes: Record<string, string> = {
     'Outro motivo': 'other',
 };
 
-const tab = ref<Status>('pending');
+const listParams = getAdminListParams('/admin/petsitters/pending', inertiaPage.url);
+const initialStatus = listParams.get('status');
+const tab = ref<Status>(tabs.some((item) => item.key === initialStatus) ? (initialStatus as Status) : 'pending');
 const candidates = ref<Candidate[]>([]);
 const pendingCount = ref(0);
 const selectedId = ref<number | null>(null);
-const search = ref('');
+const search = ref(listParams.get('search') ?? '');
 const loading = ref(false);
 const loadError = ref('');
 const busy = ref(false);
@@ -140,6 +143,12 @@ const filtered = computed(() => {
 });
 
 const selected = computed(() => candidates.value.find((c) => c.user_id === selectedId.value) ?? null);
+
+const persistFilters = () => {
+    const params = new URLSearchParams({ status: tab.value });
+    if (search.value.trim()) params.set('search', search.value.trim());
+    saveAdminListParams('/admin/petsitters/pending', params);
+};
 
 // Candidaturas anteriores (as que não são a atual)
 const history = computed(() =>
@@ -178,11 +187,14 @@ const load = async () => {
 const setTab = (key: Status) => {
     if (tab.value === key) return;
     tab.value = key;
+    persistFilters();
     selectedId.value = null;
     feedback.value = '';
     actionError.value = '';
     void load();
 };
+
+watch(search, persistFilters);
 
 const select = (c: Candidate) => {
     selectedId.value = c.user_id;
@@ -287,6 +299,7 @@ const confirmInfo = async () => {
 };
 
 onMounted(() => {
+    persistFilters();
     void load();
 });
 </script>

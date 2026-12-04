@@ -4,6 +4,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronRight, Search, X } from '@lucide/vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
 import logoPatudo from '../../../../assets/logoPatudo.svg';
 
 type ReportStatus = 'open' | 'in_progress' | 'closed' | 'archived';
@@ -131,8 +132,10 @@ const suspensionReasons = [
 ];
 
 const reports = ref<AdminReport[]>([]);
-const tab = ref<ReportTab>('open');
-const search = ref('');
+const listParams = getAdminListParams('/admin/reports', inertiaPage.url);
+const initialTab = listParams.get('tab');
+const tab = ref<ReportTab>(['open', 'in_progress', 'closed'].includes(initialTab ?? '') ? (initialTab as ReportTab) : 'open');
+const search = ref(listParams.get('search') ?? '');
 const loading = ref(false);
 const error = ref('');
 
@@ -158,6 +161,14 @@ const actionSuccess = ref('');
 // só a resposta do último pedido é usada (evita resultados antigos a sobrepor-se)
 let listRequestId = 0;
 let detailsRequestId = 0;
+
+function persistFilters() {
+    const params = new URLSearchParams({ tab: tab.value });
+    if (search.value.trim()) params.set('search', search.value.trim());
+    saveAdminListParams('/admin/reports', params);
+}
+
+watch([tab, search], persistFilters);
 
 const WEEK_IN_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
 const NEW_REPORT_HOURS = 24;
@@ -210,6 +221,7 @@ const loadReports = async () => {
     const current = ++listRequestId;
     loading.value = true;
     error.value = '';
+    persistFilters();
 
     try {
         const [openReports, closedReports] = await Promise.all([fetchReports('open'), fetchReports('closed')]);
@@ -385,6 +397,7 @@ const reportedStats = computed(() => {
 const canSuspend = computed(() => Boolean(details.value?.reported_user) && selectedReport.value?.status !== 'archived');
 
 onMounted(() => {
+    persistFilters();
     void loadReports();
 });
 </script>

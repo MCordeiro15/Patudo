@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Search, X } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 
 type AccountStatus = 'active' | 'pending' | 'suspended' | 'banned';
@@ -91,9 +92,7 @@ const adminAvatar = computed(
 
 const users = ref<AdminUser[]>([]);
 const meta = ref<PaginationMeta>({ current_page: 1, last_page: 1, per_page: 8, total: 0, from: null, to: null });
-const initialParams = new URLSearchParams(
-    typeof window === 'undefined' ? new URL(page.url, 'http://localhost').search : window.location.search,
-);
+const initialParams = getAdminListParams('/admin/users', page.url);
 const initialType = initialParams.get('type') ?? '';
 const initialStatus = initialParams.get('status') ?? '';
 const filters = reactive({
@@ -116,11 +115,7 @@ function filterParams() {
 }
 
 function updateListUrl() {
-    const query = filterParams().toString();
-    const url = `/admin/users${query ? `?${query}` : ''}`;
-    if (typeof window !== 'undefined' && `${window.location.pathname}${window.location.search}` !== url) {
-        window.history.replaceState(window.history.state, '', url);
-    }
+    saveAdminListParams('/admin/users', filterParams());
 }
 
 function userDetailHref(userId: number) {

@@ -533,7 +533,8 @@ const logout = () => {
 };
 
 const goBack = () => {
-    router.visit('/admin/bookings');
+    const query = new URL(inertiaPage.url, 'http://localhost').searchParams.toString();
+    router.visit(`/admin/bookings${query ? `?${query}` : ''}`);
 };
 
 onMounted(() => {

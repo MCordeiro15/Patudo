@@ -4,6 +4,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronRight, Search, X } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
 import logoPatudo from '../../../../assets/logoPatudo.svg';
 
 type Status = 'open' | 'in_progress' | 'archived' | 'closed';
@@ -133,6 +134,7 @@ const sending = ref(false);
 const error = ref('');
 
 const inertiaPage = usePage();
+const listParams = getAdminListParams('/admin/support', inertiaPage.url);
 
 const menu = computed(() => [
     { label: 'Utilizadores', href: '/admin/users' },
@@ -158,8 +160,9 @@ const tabs: { key: Tab; label: string }[] = [
 
 const statusLabels: Record<Status, string> = { open: 'Aberto', in_progress: 'Em curso', archived: 'Arquivado', closed: 'Fechado' };
 
-const tab = ref<Tab>('open');
-const search = ref('');
+const initialTab = listParams.get('tab');
+const tab = ref<Tab>(tabs.some((item) => item.key === initialTab) ? (initialTab as Tab) : 'open');
+const search = ref(listParams.get('search') ?? '');
 const selectedId = ref<number | null>(null);
 const reply = ref('');
 const messagesBox = ref<HTMLElement | null>(null);
@@ -174,9 +177,16 @@ const isLocked = computed(() => !selected.value || ['closed', 'archived'].includ
 
 const userSubtitle = (t: Ticket) => (t.suspended ? `${t.role} · Conta suspensa` : t.role);
 
+function persistFilters() {
+    const params = new URLSearchParams({ tab: tab.value });
+    if (search.value.trim()) params.set('search', search.value.trim());
+    saveAdminListParams('/admin/support', params);
+}
+
 // GET /api/admin/support-tickets (separador, pesquisa e contadores)
 // silent: atualização automática (sem "A carregar..." nem mensagem de erro)
 async function loadList(keepSelection = false, silent = false) {
+    persistFilters();
     if (!silent) {
         loading.value = true;
         error.value = '';
@@ -214,12 +224,14 @@ async function loadDetail(id: number) {
 
 function setTab(key: Tab) {
     tab.value = key;
+    persistFilters();
     loadList();
 }
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(search, () => {
     clearTimeout(searchTimer);
+    persistFilters();
     searchTimer = setTimeout(() => loadList(), 300);
 });
 
@@ -317,6 +329,7 @@ function onVisibilityChange() {
 }
 
 onMounted(() => {
+    persistFilters();
     loadList();
     refreshTimer = setInterval(refresh, REFRESH_MS);
     document.addEventListener('visibilitychange', onVisibilityChange);

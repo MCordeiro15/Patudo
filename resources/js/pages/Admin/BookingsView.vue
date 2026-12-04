@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, Search, X } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
+import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 
 type BookingStatus =
@@ -130,14 +131,25 @@ function parseDate(iso?: string): Date | null {
     return isNaN(date.getTime()) ? null : date;
 }
 
-const searchQuery = ref('');
-const selectedFilter = ref<FilterTab>('Todas');
-const currentPage = ref(1);
+const inertiaPage = usePage();
+const listParams = getAdminListParams('/admin/bookings', inertiaPage.url);
+const filterByStatus: Partial<Record<BookingStatus, FilterTab>> = {
+    pending: 'Pendentes',
+    approved: 'Aceites',
+    completed: 'Concluídas',
+    cancelled: 'Canceladas',
+};
+const initialStatus = listParams.get('status') as BookingStatus | null;
+const initialPage = Number.parseInt(listParams.get('page') ?? '1', 10);
+const searchQuery = ref(listParams.get('search') ?? '');
+const selectedFilter = ref<FilterTab>(
+    Object.entries(filterByStatus).find(([status]) => status === initialStatus)?.[1] ?? 'Todas',
+);
+const currentPage = ref(Number.isFinite(initialPage) && initialPage > 0 ? initialPage : 1);
 const pageSize = 8;
 const meta = ref<PaginationMeta>({ current_page: 1, last_page: 1, per_page: pageSize, total: 0, from: null, to: null });
 const loading = ref(false);
 
-const inertiaPage = usePage();
 const adminCounts = computed(
     () => (inertiaPage.props as { adminCounts?: AdminCountsProps }).adminCounts,
 );
@@ -213,9 +225,23 @@ const statusByFilter: Record<FilterTab, BookingStatus | null> = {
     Canceladas: 'cancelled',
 };
 
+function filterParams(pageNumber = currentPage.value) {
+    const params = new URLSearchParams();
+    const status = statusByFilter[selectedFilter.value];
+    if (status) params.set('status', status);
+    if (searchQuery.value.trim()) params.set('search', searchQuery.value.trim());
+    if (pageNumber > 1) params.set('page', String(pageNumber));
+    return params;
+}
+
+function persistFilters(pageNumber = currentPage.value) {
+    saveAdminListParams('/admin/bookings', filterParams(pageNumber));
+}
+
 // GET /api/admin/bookings: todas as reservas (não só as do admin), com filtro, pesquisa e paginação no servidor
 const loadBookings = async () => {
     loading.value = true;
+    persistFilters();
     try {
         const params = new URLSearchParams();
         params.set('page', String(currentPage.value));
@@ -281,6 +307,7 @@ const lastShown = computed(() => pageNumbers.value[pageNumbers.value.length - 1]
 watch(
     [currentPage, selectedFilter],
     () => {
+        persistFilters();
         void loadBookings();
     },
     { deep: true },
@@ -290,6 +317,7 @@ watch(
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(searchQuery, () => {
     clearTimeout(searchTimer);
+    persistFilters(1);
     searchTimer = setTimeout(() => {
         if (currentPage.value !== 1) {
             currentPage.value = 1; // o watch acima recarrega
@@ -300,6 +328,7 @@ watch(searchQuery, () => {
 });
 
 onMounted(() => {
+    persistFilters();
     void loadBookings();
 });
 
@@ -309,7 +338,8 @@ function setFilter(tab: FilterTab) {
 }
 
 function viewBooking(id: number) {
-    router.visit(`/admin/bookings/${id}`);
+    const query = filterParams().toString();
+    router.visit(`/admin/bookings/${id}${query ? `?${query}` : ''}`);
 }
 
 function logout() {
