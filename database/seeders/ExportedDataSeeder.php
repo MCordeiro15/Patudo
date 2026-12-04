@@ -476,7 +476,7 @@ class ExportedDataSeeder extends Seeder
     'is_admin' => 1,
     'account_status' => 'active',
     'created_at' => '2026-11-27 10:23:42',
-    'updated_at' => '2026-12-03 17:32:05',
+    'updated_at' => '2026-12-04 09:54:11',
     'two_factor_confirmed_at' => NULL,
     'is_petsitter' => 0,
     'location' => NULL,
@@ -485,7 +485,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
-    'last_login_at' => '2026-12-03 17:32:05',
+    'last_login_at' => '2026-12-04 09:54:11',
   ),
   7 => 
   array (
@@ -520,7 +520,7 @@ class ExportedDataSeeder extends Seeder
     'is_admin' => 0,
     'account_status' => 'active',
     'created_at' => '2026-11-27 10:23:42',
-    'updated_at' => '2026-12-03 12:14:20',
+    'updated_at' => '2026-12-04 09:53:23',
     'two_factor_confirmed_at' => NULL,
     'is_petsitter' => 0,
     'location' => NULL,
@@ -529,7 +529,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
-    'last_login_at' => '2026-12-03 12:14:20',
+    'last_login_at' => '2026-12-04 09:53:23',
   ),
   9 => 
   array (
