@@ -146,8 +146,14 @@ function formatDate(value?: string | null) {
         : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
 }
 
+const animalSizeLabels: Record<string, string> = {
+    small: 'Pequeno',
+    medium: 'Médio',
+    large: 'Grande',
+};
+
 function animalFacts(animal: AdminAnimal) {
-    const facts = [animal.size];
+    const facts = [animalSizeLabels[animal.size.toLowerCase()] ?? animal.size];
     if (animal.sex) facts.push(animal.sex);
     if (animal.age != null) facts.push(`${animal.age} ${animal.age === 1 ? 'ano' : 'anos'}`);
     if (animal.weight != null) facts.push(`${Number(animal.weight).toLocaleString('pt-PT')} kg`);

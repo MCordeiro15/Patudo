@@ -38,6 +38,7 @@ A configuração dos hooks é local ao clone: cada colega tem de executar `bash 
 ## Como funciona o sistema automático
 
 **Quando tu fazes `git push`:**
+- O hook aplica primeiro as migrations pendentes e depois exporta o snapshot dos dados
 - Um git hook exporta um snapshot dos dados de negócio (users, petsitters, animais, posts, serviços, reservas, avaliações, notificações, disponibilidades, favoritos, tickets de suporte, notas e fotos)
 - Antes da exportação, sincroniza `is_petsitter` com o perfil aprovado; uma candidatura pendente nunca é aprovada automaticamente
 - Os dados são guardados em `ExportedDataSeeder.php` e incluídos no push

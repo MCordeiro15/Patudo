@@ -17,6 +17,13 @@ fi
 # Mudar para o diretório do projeto
 cd "$PROJECT_ROOT"
 
+# Aplicar migrations pendentes antes de exportar os dados
+echo "Aplicando migrations pendentes..."
+if ! php "$ARTISAN" migrate --no-interaction; then
+    echo "Erro ao aplicar migrations. Push cancelado."
+    exit 1
+fi
+
 # Exportar todos os dados
 echo "Exportando dados do banco de dados..."
 if ! php "$ARTISAN" db:export; then
