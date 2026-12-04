@@ -1,11 +1,3 @@
-:root {
-    --patudo-terracota: #c2410c;
-    --patudo-terracota-hover: #9a3412;
-    --patudo-castanhoDark: #2c1810;
-    --patudo-bege-card: #f7d5b2;
-    --patudo-fundo-amarelo: #f3d768;
-}
-
 .login-wrapper {
     background-color: #faf7f2;
 }
@@ -21,7 +13,29 @@
     overflow: hidden;
 }
 
-.brand-panel {
+@keyframes brand-panel-travel-from-right {
+    from {
+        transform: translateX(100%);
+        opacity: 0.4;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes form-panel-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.login-wrapper .brand-panel {
     position: relative;
     overflow: hidden;
     background-color: var(--patudo-fundo-amarelo);
@@ -31,6 +45,18 @@
     flex: 1;
     min-height: 220px; /* Altura segura e compacta para telemóveis */
     max-height: 260px; /* Impede que a imagem fique gigante em mobile */
+    animation: brand-panel-travel-from-right 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.login-wrapper .form-panel {
+    animation: form-panel-fade-in 0.5s ease-out 0.15s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-wrapper .brand-panel,
+    .login-wrapper .form-panel {
+        animation: none;
+    }
 }
 
 .brand-bg-cover {
@@ -153,18 +179,18 @@
         padding: 24px;
     }
 
-    .brand-panel {
+    .login-wrapper .brand-panel {
         min-height: 520px;
         max-height: none;
         border-radius: 42px;
         padding: 32px 28px;
     }
 
-    .brand-icon {
+    .login-wrapper .brand-icon {
         width: 32px;
         height: 32px;
     }
-    .brand-title {
+    .login-wrapper .brand-title {
         font-size: 1.6rem;
     }
 }

@@ -1,11 +1,3 @@
-:root {
-    --patudo-terracota: #c2410c;
-    --patudo-terracota-hover: #9a3412;
-    --patudo-castanhoDark: #2c1810;
-    --patudo-bege-card: #f7d5b2;
-    --patudo-fundo-amarelo: #f3d768;
-}
-
 .register-wrapper {
     background-color: #faf7f2;
 }
@@ -13,10 +5,10 @@
 .auth-card {
     background-color: var(--patudo-bege-card);
     border-radius: 28px;
-    padding: 16px;
+    padding: 20px;
     width: 100%;
     max-width: 880px;
-    gap: 16px;
+    gap: 24px;
     position: relative;
     overflow: hidden;
 }
@@ -29,7 +21,29 @@
     }
 }
 
-.brand-panel {
+@keyframes brand-panel-travel-from-left {
+    from {
+        transform: translateX(-100%);
+        opacity: 0.4;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes form-panel-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.register-wrapper .brand-panel {
     position: relative;
     overflow: hidden;
     background-color: var(--patudo-fundo-amarelo);
@@ -39,10 +53,22 @@
     flex: 1;
     min-height: 200px;
     max-height: 240px; /* Altura controlada em telemóvel */
+    animation: brand-panel-travel-from-left 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.register-wrapper .form-panel {
+    animation: form-panel-fade-in 0.5s ease-out 0.15s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .register-wrapper .brand-panel,
+    .register-wrapper .form-panel {
+        animation: none;
+    }
 }
 
 @media (min-width: 768px) {
-    .brand-panel {
+    .register-wrapper .brand-panel {
         min-height: 520px;
         max-height: none;
         border-radius: 42px;
@@ -78,11 +104,11 @@
 }
 
 @media (min-width: 768px) {
-    .brand-icon {
+    .register-wrapper .brand-icon {
         width: 32px;
         height: 32px;
     }
-    .brand-title {
+    .register-wrapper .brand-title {
         font-size: 1.6rem;
     }
 }
@@ -104,14 +130,14 @@
 }
 
 .auth-title {
-    font-size: 1.8rem;
+    font-size: 2.2rem;
     font-weight: 700;
     color: var(--patudo-castanhoDark);
-    margin-bottom: 2px;
+    margin-bottom: 4px;
 }
 
 .auth-subtitle {
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     color: #4a3830;
     margin-bottom: 1rem !important;
 }

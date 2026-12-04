@@ -8,8 +8,6 @@ import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
 
 defineOptions({ layout: false });
 
-// O id da reserva paga vem do URL: /payment-confirmed?booking=ID
-// (o pagamento é fictício e fica na própria reserva, por isso lê-se a reserva)
 const bookingId = new URLSearchParams(window.location.search).get('booking');
 
 function getXsrf(): string {
@@ -43,7 +41,6 @@ type PaymentData = {
     reservation_end?: string;
 };
 
-// Valores vazios até a reserva carregar (sem dados inventados)
 const emptyPayment: PaymentData = {
     id: 0,
     reservation_id: 0,
@@ -56,7 +53,6 @@ const emptyPayment: PaymentData = {
     reservation_end: '',
 };
 
-// Horas de entrada/saída da reserva, para "Datas e horário"
 const entranceHour = ref<string | null>(null);
 const exitHour = ref<string | null>(null);
 const loadError = ref('');
@@ -65,19 +61,15 @@ const payment = ref<PaymentData>(emptyPayment);
 
 const formatDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('pt-PT') : '--');
 
-// Datas da reserva vêm como "2026-11-23" (sem hora). new Date() lia-as em UTC e, nos Açores,
-// mostrava o dia anterior; por isso formata-se o texto diretamente.
 const formatDay = (day?: string) => {
     const match = day?.match(/^(\d{4})-(\d{2})-(\d{2})/);
     return match ? `${match[3]}/${match[2]}/${match[1]}` : formatDate(day);
 };
 
-// "23/11/2026 10:00"
 const withHour = (day?: string, hour?: string | null) => (hour ? `${formatDay(day)} ${hour.slice(0, 5)}` : formatDay(day));
 
 type BookingAnimal = { name: string; photo?: string | null };
 
-// Lê a reserva (GET /api/bookings/{id}: só o dono ou o petsitter a podem ver) e preenche os detalhes
 const loadPayment = async () => {
     if (!bookingId) {
         loadError.value = 'Reserva não indicada.';
@@ -121,19 +113,9 @@ onMounted(() => {
     <main class="min-vh-100 py-4 patudo-page patudo-page-shell">
         <div class="container">
 
-            <nav
-                class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4"
-            >
-                <a
-                    class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2"
-                    href="/"
-                >
-                    <img
-                        :src="logoPatudo"
-                        alt="Patudo"
-                        width="70"
-                        height="70"
-                    />
+            <nav class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4">
+                <a class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
+                    <img :src="logoPatudo" alt="Patudo" width="70" height="70"/>
                     <span>Patudo</span>
                 </a>
 
@@ -147,12 +129,7 @@ onMounted(() => {
 
                 <div class="d-flex align-items-center gap-3">
                     <HeaderNotificationsChat />
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3"
-                    >
+                    <Link href="/logout" method="post" as="button" class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3">
                         <LogOut :size="16" />
                         <span>Sair</span>
                     </Link>
@@ -173,7 +150,6 @@ onMounted(() => {
             </div>
 
             <p class="text-center fw-medium fs-5 mb-4">O pagamento foi aprovado com sucesso!</p>
-            <!-- só aparece se a reserva não carregar -->
             <p v-if="loadError" class="text-center text-danger small mb-4">{{ loadError }}</p>
 
             <section class="details-card mx-auto">
@@ -218,7 +194,6 @@ onMounted(() => {
             </section>
 
             <div class="text-center mt-5">
-                <!-- as reservas do dono estão em /reservations (/orders é a página do petsitter) -->
                 <a href="/reservations" class="btn btn-primary rounded-pill px-5 py-2">Ir para meus pedidos</a>
             </div>
         </div>
@@ -269,7 +244,6 @@ onMounted(() => {
 
 .value-pill {
     display: inline-block;
-    /* o texto cabe dentro da pastilha, que tem altura fixa */
     font-size: 0.8rem;
     line-height: 1.1rem;
     overflow: hidden;

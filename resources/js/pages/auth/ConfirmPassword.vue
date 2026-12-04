@@ -26,16 +26,6 @@ defineOptions({
 <template>
     <Head title="Confirmar password" />
 
-    <PasskeyVerify
-        :routes="{
-            options: confirmOptions(),
-            submit: confirmStore(),
-        }"
-        label="Confirmar com passkey"
-        loading-label="A confirmar..."
-        separator="Ou confirma com password"
-    />
-
     <Form
         v-bind="store.form()"
         reset-on-success
@@ -58,7 +48,7 @@ defineOptions({
 
             <div class="flex items-center">
                 <Button
-                    class="w-full"
+                    class="btn btn-primary"
                     :disabled="processing"
                     data-test="confirm-password-button"
                 >

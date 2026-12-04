@@ -112,12 +112,6 @@ const props = defineProps<Props>();
         </section>
 
         <section class="space-y-6 border-t border-border pt-6">
-            <Heading
-                variant="small"
-                title="Segurança"
-                description="Altera a tua password e gere os métodos de autenticação"
-            />
-
             <Form
                 v-bind="SecurityController.update.form()"
                 :options="{ preserveScroll: true }"
