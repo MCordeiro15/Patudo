@@ -7,6 +7,7 @@ use App\Models\Petsitter;
 use App\Models\Review;
 use App\Models\SupportTicket;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 
 test('admin user list is paginated in groups of eight and supports search and filters', function () {
     $admin = User::factory()->admin()->create();
@@ -157,6 +158,47 @@ test('admin can see animals associated with an owner', function () {
         ->assertOk()
         ->assertJsonCount(0, 'data.animals')
         ->assertJsonPath('data.counts.animals', 0);
+});
+
+test('admin can see the posts published by a petsitter, newest first', function () {
+    $admin = User::factory()->admin()->create();
+    $petsitter = Petsitter::factory()->approved()->create();
+    $older = $petsitter->posts()->create([
+        'title' => 'Passeio no parque',
+        'description' => 'Fomos ao parque com o Bobi.',
+        'photos' => ['posts/parque.jpg', 'data:image/png;base64,AAAA'],
+    ]);
+    $older->forceFill(['created_at' => now()->subDays(3)])->save();
+    $newer = $petsitter->posts()->create(['title' => null, 'description' => 'Sem fotos desta vez.']);
+    Petsitter::factory()->approved()->create()->posts()->create(['description' => 'De outro cuidador.']);
+
+    $this->actingAs($admin)->getJson("/api/admin/users/{$petsitter->user_id}")
+        ->assertOk()
+        ->assertJsonPath('data.type', 'petsitter')
+        ->assertJsonCount(2, 'data.posts')
+        ->assertJsonPath('data.counts.posts', 2)
+        ->assertJsonPath('data.posts.0.id', $newer->id)
+        ->assertJsonPath('data.posts.0.title', null)
+        ->assertJsonPath('data.posts.0.photos', [])
+        ->assertJsonPath('data.posts.1.id', $older->id)
+        ->assertJsonPath('data.posts.1.title', 'Passeio no parque')
+        ->assertJsonPath('data.posts.1.description', 'Fomos ao parque com o Bobi.')
+        // caminhos do storage passam a URL; fotos em base64 ficam como estão
+        ->assertJsonPath('data.posts.1.photos', [Storage::disk('public')->url('posts/parque.jpg'), 'data:image/png;base64,AAAA']);
+
+    // um dono não tem publicações
+    $this->getJson('/api/admin/users/'.User::factory()->create()->id)
+        ->assertOk()
+        ->assertJsonCount(0, 'data.posts');
+});
+
+test('only admins can see a petsitters posts in the admin user page', function () {
+    $petsitter = Petsitter::factory()->approved()->create();
+    $petsitter->posts()->create(['description' => 'Publicação']);
+
+    $this->actingAs(User::factory()->create())
+        ->getJson("/api/admin/users/{$petsitter->user_id}")
+        ->assertForbidden();
 });
 
 test('admin can see a petsitters rating and reviews', function () {

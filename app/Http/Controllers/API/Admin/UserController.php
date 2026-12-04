@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
@@ -68,6 +69,22 @@ class UserController extends Controller
         $data['location'] = $petsitter?->service_location ?? $petsitter?->city ?? $user->location;
         $data['animals'] = $user->animals()
             ->get(['id', 'name', 'species', 'breed', 'size', 'sex', 'age', 'weight', 'photo', 'special_needs']);
+        // publicações do petsitter, da mais recente para a mais antiga (fotos com o mesmo formato do PostResource)
+        $data['posts'] = $petsitter?->posts()
+            ->latest()
+            ->latest('id')
+            ->get(['id', 'title', 'description', 'photos', 'created_at'])
+            ->map(fn (Post $post) => [
+                'id' => $post->id,
+                'title' => $post->title,
+                'description' => $post->description,
+                'photos' => collect($post->photos)
+                    ->map(fn (string $path) => str_starts_with($path, 'data:') ? $path : Storage::disk('public')->url($path))
+                    ->values()
+                    ->all(),
+                'created_at' => $post->created_at,
+            ])
+            ->values() ?? collect();
         $data['services'] = $petsitter?->services()
             ->orderBy('type')
             ->get(['id', 'type', 'price'])
