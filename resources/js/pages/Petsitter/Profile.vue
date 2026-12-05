@@ -14,7 +14,7 @@ import logoPatudo from '@/../../assets/logoPatudo.svg';
 import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
 import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
 import { computed, onMounted, ref } from 'vue';
-import ModalDeletePost from '@/pages/Modals/ModalDeletePost.vue';
+import ModalConfirmDelete from '@/pages/Modals/ModalConfirmDelete.vue';
 import ModalEditPetsitterProfile from '@/pages/Modals/ModalEditPetsitterProfile.vue';
 import ModalEditPost from '@/pages/Modals/ModalEditPost.vue';
 import ModalNewPost from '@/pages/Modals/ModalNewPost.vue';
@@ -886,7 +886,7 @@ const saveAvailability = async () => {
                                 </div>
                                 <p v-if="serviceFormError" class="small text-danger" role="alert">{{ serviceFormError }}</p>
                                 <div class="d-flex justify-content-end gap-2">
-                                    <button type="button" class="btn btn-outline-primary btn-sm" :disabled="savingService" @click="cancelServiceForm">
+                                    <button type="button" class="btn btn-outline-danger-secondary btn-sm" :disabled="savingService" @click="cancelServiceForm">
                                         Cancelar
                                     </button>
                                     <button type="submit" class="btn btn-primary btn-sm" :disabled="savingService">
@@ -1169,9 +1169,11 @@ const saveAvailability = async () => {
         />
 
         <!-- Delete Post Modal -->
-        <ModalDeletePost
+        <ModalConfirmDelete
             :show="showDeletePostModal"
-            :post-title="deletingPostId !== null ? posts.find(p => p.id === deletingPostId)?.title : undefined"
+            title="Remover Publicação"
+            variant="primary"
+            :item-name="deletingPostId !== null ? posts.find(p => p.id === deletingPostId)?.title : undefined"
             :deleting="deletingPost"
             @close="cancelDeletePost"
             @confirmed="confirmDeletePost"

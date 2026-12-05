@@ -1,5 +1,3 @@
-<!-- Página Vue: ModalReportPetsitter.vue -->
-<!-- Vue page: ModalReportPetsitter.vue -->
 <script setup lang="ts">
 import { ref } from 'vue';
 
@@ -26,8 +24,6 @@ const handleClose = () => {
     emit('close');
 };
 
-// Processa a submissão do formulário, valida os dados e envia para a API.
-// Processes form submission, validates data, and sends to the API.
 const handleSubmit = () => {
     if (!selectedReason.value) return;
 
@@ -40,27 +36,10 @@ const handleSubmit = () => {
 </script>
 
 <template>
-    <div
-        v-if="show"
-        class="patudo-modal-backdrop"
-        @click.self="handleClose"
-    >
+    <div v-if="show" class="patudo-modal-backdrop" @click.self="handleClose">
             <div class="patudo-modal-card" role="dialog" aria-modal="true">
-                <button
-                    type="button"
-                    class="patudo-close-btn"
-                    aria-label="Fechar"
-                    @click="handleClose"
-                >
-                    <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                    >
+                <button type="button" class="patudo-close-btn" aria-label="Fechar" @click="handleClose">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                         <path d="M18 6L6 18M6 6l12 12" />
                     </svg>
                 </button>
@@ -72,8 +51,6 @@ const handleSubmit = () => {
                     </p>
                 </div>
 
-                <!-- Formulário para entrada de dados do utilizador. -->
-                <!-- Form for user data input. -->
                 <form @submit.prevent="handleSubmit">
                     <div class="mb-3">
                         <label class="patudo-section-label d-block mb-2">
@@ -81,18 +58,8 @@ const handleSubmit = () => {
                         </label>
 
                         <div class="d-flex flex-column gap-1 ps-2">
-                            <label
-                                v-for="reason in reasons"
-                                :key="reason"
-                                class="patudo-radio-option"
-                            >
-                                <input
-                                    v-model="selectedReason"
-                                    type="radio"
-                                    name="report_reason"
-                                    :value="reason"
-                                    class="patudo-radio-input"
-                                />
+                            <label v-for="reason in reasons" :key="reason" class="patudo-radio-option">
+                                <input v-model="selectedReason" type="radio" name="report_reason" :value="reason" class="patudo-radio-input"/>
                                 <span class="patudo-radio-text">{{
                                     reason
                                 }}</span>
@@ -101,34 +68,17 @@ const handleSubmit = () => {
                     </div>
 
                     <div class="mb-3">
-                        <label
-                            for="report-description"
-                            class="patudo-section-label d-block mb-2"
-                        >
+                        <label for="report-description" class="patudo-section-label d-block mb-2">
                             Descrição (opcional)
                         </label>
-                        <textarea
-                            id="report-description"
-                            v-model="description"
-                            rows="3"
-                            class="patudo-textarea"
-                            placeholder="Descreve brevemente o que aconteceu..."
-                        ></textarea>
+                        <textarea id="report-description" v-model="description" rows="3" class="patudo-textarea" placeholder="Descreve brevemente o que aconteceu..."></textarea>
                     </div>
 
                     <div class="patudo-modal-actions">
-                        <button
-                            type="button"
-                            class="btn btn-outline-primary"
-                            @click="handleClose"
-                        >
+                        <button type="button" class="btn btn-outline-danger-secondary" @click="handleClose">
                             Cancelar
                         </button>
-                        <button
-                            type="submit"
-                            class="btn btn-primary"
-                            :disabled="!selectedReason"
-                        >
+                        <button type="submit" class="btn btn-primary" :disabled="!selectedReason">
                             Enviar denúncia
                         </button>
                     </div>
@@ -138,17 +88,6 @@ const handleSubmit = () => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .patudo-modal-card {
     position: relative;
     width: 100%;
@@ -274,42 +213,5 @@ const handleSubmit = () => {
     align-items: center;
     gap: 0.65rem;
     margin-top: 1.25rem;
-}
-
-.btn-patudo-outline {
-    background-color: #ffffff;
-    color: var(--patudo-terracota);
-    border: 1px solid var(--patudo-terracota);
-    border-radius: 12px;
-    padding: 0.55rem 1.75rem;
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.btn-patudo-outline:hover {
-    background-color: #fdf2ea;
-}
-
-.btn-patudo-solid {
-    background-color: #c4450c;
-    color: #ffffff;
-    border: 1px solid #c4450c;
-    border-radius: 12px;
-    padding: 0.55rem 1.35rem;
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.btn-patudo-solid:hover:not(:disabled) {
-    background-color: var(--patudo-laranjaVivo);
-}
-
-.btn-patudo-solid:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }
 </style>

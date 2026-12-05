@@ -7,7 +7,6 @@ import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
 import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
 import type { Animal } from '@/types';
 
-// O id da reserva vem do URL: /booking-confirmed?booking=ID
 const bookingId = new URLSearchParams(window.location.search).get('booking');
 
 function getXsrf(): string {
@@ -57,8 +56,8 @@ const petsitter = ref<PetsitterInfo | null>(null);
 const feedback = ref('');
 const loading = ref(false);
 
-const displayName = computed(() => (petsitter.value ? (petsitter.value.user?.name ?? 'Petsitter') : 'Petsitter'));
-const displayLocation = computed(() => (petsitter.value ? (petsitter.value.service_location ?? petsitter.value.city ?? '--') : '--'));
+const displayName = computed(() => petsitter.value?.user?.name ?? 'Petsitter');
+const displayLocation = computed(() => petsitter.value?.service_location ?? petsitter.value?.city ?? '--');
 
 const numberOfDays = computed(() => {
     if (!booking.value) return 0;
@@ -103,20 +102,9 @@ onMounted(() => {
 
     <main class="min-vh-100 py-4 patudo-page patudo-page-shell">
         <div class="container">
-
-            <nav
-                class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4"
-            >
-                <a
-                    class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2"
-                    href="/"
-                >
-                    <img
-                        :src="logoPatudo"
-                        alt="Patudo"
-                        width="70"
-                        height="70"
-                    />
+            <nav class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4">
+                <a class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
+                    <img :src="logoPatudo" alt="Patudo" width="70" height="70"/>
                     <span>Patudo</span>
                 </a>
 
@@ -130,24 +118,15 @@ onMounted(() => {
 
                 <div class="d-flex align-items-center gap-3">
                     <HeaderNotificationsChat />
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3"
-                    >
+                    <Link href="/logout" method="post" as="button" class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3">
                         <LogOut :size="16" />
                         <span>Sair</span>
                     </Link>
                 </div>
             </nav>
 
-            <!-- Botão de voltar -->
             <div class="mt-4">
-                <a
-                    href="/reservations"
-                    class="btn btn-outline-secondary rounded-pill d-inline-flex align-items-center gap-2"
-                >
+                <a href="/reservations" class="btn btn-outline-secondary rounded-pill d-inline-flex align-items-center gap-2">
                     <ChevronLeft :size="16" />
                     Voltar às reservas
                 </a>
@@ -155,12 +134,10 @@ onMounted(() => {
 
             <h1 class="text-center fw-bold display-5 mt-3 mb-4">Reserva Confirmada</h1>
 
-            <!-- Feedback -->
             <div v-if="feedback" class="alert py-2 small" :class="feedback.includes('sucesso') ? 'alert-success' : 'alert-danger'" role="alert">
                 {{ feedback }}
             </div>
 
-            <!-- Loading -->
             <div v-if="loading" class="text-center py-5">
                 <div class="spinner-border text-primary" role="status">
                     <span class="visually-hidden">A carregar...</span>
@@ -169,7 +146,6 @@ onMounted(() => {
 
             <div v-else-if="booking" class="row g-4 justify-content-center">
                 <div class="col-12 col-lg-8">
-                    <!-- Confirmação -->
                     <section class="card bg-white border border-primary rounded-4 p-3 p-md-4 mb-4">
                         <div class="text-center mb-4">
                             <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success bg-opacity-10 mb-3" style="width: 72px; height: 72px;">
@@ -179,15 +155,9 @@ onMounted(() => {
                             <p class="text-muted mb-0">O petsitter confirmou a sua reserva.</p>
                         </div>
 
-                        <!-- Info do Petsitter -->
                         <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded-3 bg-light">
                             <div class="petsitter-avatar d-flex align-items-center justify-content-center rounded-circle border border-primary flex-shrink-0 overflow-hidden">
-                                <img
-                                    v-if="petsitter?.avatar_url"
-                                    :src="petsitter.avatar_url"
-                                    alt="Foto de perfil"
-                                    class="w-100 h-100 object-fit-cover"
-                                />
+                                <img v-if="petsitter?.avatar_url" :src="petsitter.avatar_url" alt="Foto de perfil" class="w-100 h-100 object-fit-cover"/>
                                 <UserRound v-else :size="32" class="text-primary" />
                             </div>
                             <div>
@@ -201,7 +171,6 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Datas -->
                         <div class="row g-3 mb-3">
                             <div class="col-6">
                                 <div class="d-flex align-items-center gap-2">
@@ -223,22 +192,12 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Animais -->
                         <div v-if="booking.animals && booking.animals.length" class="mb-3">
                             <h3 class="h6 fw-semibold mb-2">Animais</h3>
                             <div class="d-flex flex-wrap gap-2">
-                                <div
-                                    v-for="animal in booking.animals"
-                                    :key="animal.id"
-                                    class="d-flex align-items-center gap-2 p-2 rounded-3 border"
-                                >
+                                <div v-for="animal in booking.animals" :key="animal.id" class="d-flex align-items-center gap-2 p-2 rounded-3 border">
                                     <div class="animal-avatar-sm d-flex align-items-center justify-content-center rounded-circle flex-shrink-0">
-                                        <img
-                                            v-if="animal.photo"
-                                            :src="animal.photo"
-                                            :alt="animal.name"
-                                            class="w-100 h-100 object-fit-cover"
-                                        />
+                                        <img v-if="animal.photo" :src="animal.photo" :alt="animal.name" class="w-100 h-100 object-fit-cover"/>
                                         <Dog v-else :size="16" class="text-primary" />
                                     </div>
                                     <span class="fw-semibold small">{{ animal.name }}</span>
@@ -246,7 +205,6 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Preço -->
                         <div class="border-top pt-3">
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="text-muted">Dias</span>
@@ -258,12 +216,8 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Avaliação (se reserva já passou) -->
                         <div v-if="isPastBooking && booking.status === 'completed'" class="mt-3">
-                            <a
-                                :href="`/review?booking=${bookingId}`"
-                                class="btn btn-primary w-100 rounded-pill py-2"
-                            >
+                            <a :href="`/review?booking=${bookingId}`" class="btn btn-primary w-100 rounded-pill py-2">
                                 Avaliar esta reserva
                             </a>
                         </div>
@@ -280,15 +234,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.nav-pills .nav-link.active {
-    background-color: var(--patudo-terracota, #c2410c) !important;
-    color: #ffffff !important;
-}
-
-.nav-pills .nav-link:not(.active):hover {
-    color: var(--patudo-terracota, #c2410c) !important;
-}
-
 .petsitter-avatar {
     width: 56px;
     height: 56px;

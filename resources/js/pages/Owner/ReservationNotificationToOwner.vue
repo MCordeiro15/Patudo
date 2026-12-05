@@ -16,8 +16,6 @@ import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
 import BookingList from '@/components/BookingList.vue';
 import type { Animal } from '@/types';
 
-// /reservations            -> lista de reservas (cartões, no BookingList com role="owner")
-// /reservations?booking=ID -> detalhe de uma reserva (abaixo)
 const bookingId = new URLSearchParams(window.location.search).get('booking');
 
 function getXsrf(): string {
@@ -49,7 +47,6 @@ type BookingData = {
     total_price: number;
     animals: Animal[];
     created_at: string;
-    // nome, localidade e foto do petsitter e serviço já vêm na reserva (BookingResource)
     petsitter?: { id: number; name: string | null; location: string | null; avatar_url: string | null } | null;
     owner?: { id: number; name: string | null; location: string | null; avatar_url: string | null } | null;
     service?: { id: number; name: string; price: number } | null;
@@ -64,7 +61,6 @@ type PetsitterInfo = {
     price_per_day: number | null;
 };
 
-// ---------- Estado ----------
 const booking = ref<BookingData | null>(null);
 const petsitter = ref<PetsitterInfo | null>(null);
 const loading = ref(false);
@@ -77,7 +73,6 @@ function setFeedback(message: string, type: 'success' | 'error') {
     feedbackType.value = type;
 }
 
-// ---------- Helpers ----------
 const displayName = computed(() => petsitter.value?.user?.name ?? 'Petsitter');
 const displayLocation = computed(() => petsitter.value?.service_location ?? petsitter.value?.city ?? '--');
 const displayPrice = computed(() => petsitter.value?.price_per_day ?? 0);
@@ -98,20 +93,16 @@ function formatPrice(value: number | string): string {
     return `${Number(value).toLocaleString('pt-PT', { maximumFractionDigits: 2 })} €`;
 }
 
-// Datas "2026-11-23" (sem hora): new Date() lia-as em UTC e, nos Açores, mostrava o dia anterior
 function formatDay(day: string): string {
     const match = day?.match(/^(\d{4})-(\d{2})-(\d{2})/);
     return match ? `${match[3]}/${match[2]}/${match[1]}` : new Date(day).toLocaleDateString('pt-PT');
 }
 
-// Quem abre o detalhe pode ser o dono ou o petsitter da reserva (bookings.petsitter_id é o id do user)
 const page = usePage<{ auth: { isAdmin: boolean; user: { id: number; is_petsitter?: boolean } | null } }>();
 const viewerIsPetsitter = computed(() => page.props.auth.user?.is_petsitter === true);
 const showOwnerNavigation = computed(() => !viewerIsPetsitter.value || page.props.auth.isAdmin);
 const viewerIsBookingPetsitter = computed(() => !!booking.value && booking.value.petsitter_id === page.props.auth.user?.id);
 
-// O cartão do detalhe mostra a outra pessoa: o petsitter para o dono, o dono para o petsitter.
-// Vem da própria reserva (/api/petsitters/{id} com o id do user dava o petsitter errado)
 function petsitterFromBooking(b: BookingData): PetsitterInfo {
     const isPetsitter = b.petsitter_id === page.props.auth.user?.id;
     const other = isPetsitter ? b.owner : b.petsitter;
@@ -121,7 +112,6 @@ function petsitterFromBooking(b: BookingData): PetsitterInfo {
         avatar_url: other?.avatar_url ?? null,
         service_location: other?.location ?? null,
         city: null,
-        // preço do serviço; reservas antigas sem serviço: total a dividir pelos dias
         price_per_day: b.service?.price
             ?? Number(b.total_price) / (daysBetween(b.start_date, b.end_date) || 1),
     };
@@ -143,7 +133,6 @@ const statusIcon: Record<string, 'CheckCircle' | 'XCircle'> = {
     completed: 'CheckCircle',
 };
 
-// ---------- Detalhe ----------
 const loadBooking = async () => {
     if (!bookingId) return;
     loading.value = true;
@@ -198,7 +187,6 @@ onMounted(() => {
     <main class="min-vh-100 py-4 patudo-page patudo-page-shell">
         <div class="container">
 
-            <!-- Navbar -->
             <nav class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4">
                 <a class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
                     <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
@@ -216,35 +204,22 @@ onMounted(() => {
                 <div class="d-flex align-items-center gap-3">
                     <HeaderNotificationsChat />
 
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3"
-                    >
+                    <Link href="/logout" method="post" as="button" class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3">
                         <LogOut :size="16" />
                         <span>Sair</span>
                     </Link>
                 </div>
             </nav>
 
-            <!-- Topo da lista: botão "Pedir reserva" -->
             <div v-if="!bookingId && !page.props.auth.user?.is_petsitter" class="d-flex justify-content-end mt-4">
-                <a
-                    href="/"
-                    class="btn btn-primary rounded-pill d-inline-flex align-items-center gap-2 px-3"
-                >
+                <a href="/" class="btn btn-primary rounded-pill d-inline-flex align-items-center gap-2 px-3">
                     <Plus :size="18" />
                     Pedir reserva
                 </a>
             </div>
 
-            <!-- Botão de voltar -->
             <div v-else-if="bookingId" class="mt-4">
-                <a
-                    href="/reservations"
-                    class="btn btn-outline-primary rounded-pill d-inline-flex align-items-center gap-2"
-                >
+                <a href="/reservations" class="btn btn-outline-primary rounded-pill d-inline-flex align-items-center gap-2">
                     <ChevronLeft :size="16" />
                     Voltar às reservas
                 </a>
@@ -254,42 +229,28 @@ onMounted(() => {
                 {{ bookingId ? 'Notificação de Reserva' : 'As minhas reservas' }}
             </h1>
 
-            <!-- Feedback -->
-            <div
-                v-if="feedback"
-                class="alert py-2 small"
-                :class="feedbackType === 'success' ? 'alert-success' : 'alert-danger'"
-                role="alert"
-            >
+            <div v-if="feedback" class="alert py-2 small" :class="feedbackType === 'success' ? 'alert-success' : 'alert-danger'" role="alert">
                 {{ feedback }}
             </div>
 
-            <!-- Loading -->
             <div v-if="loading" class="text-center py-5">
                 <div class="spinner-border text-secondary" role="status">
                     <span class="visually-hidden">A carregar...</span>
                 </div>
             </div>
 
-
-            <!-- Lista de reservas -->
             <BookingList v-else-if="!bookingId" role="owner" />
 
             <div v-else-if="booking" class="row g-4 justify-content-center">
                 <div class="col-12 col-lg-8">
-                    <!-- Estado da reserva -->
                     <section class="card bg-white border border-primary rounded-4 p-3 p-md-4 mb-4">
                         <div class="d-flex align-items-center gap-3 mb-3">
-                            <component
-                                :is="statusIcon[booking.status] === 'XCircle' ? XCircle : CheckCircle"
-                                :size="32"
-                                :class="{
+                            <component :is="statusIcon[booking.status] === 'XCircle' ? XCircle : CheckCircle" :size="32" :class="{
                                     'text-warning': booking.status === 'pending',
                                     'text-success': ['approved', 'completed'].includes(booking.status),
                                     'text-danger': booking.status === 'rejected',
                                     'text-secondary': booking.status === 'cancelled',
-                                }"
-                            />
+                                }"/>
 
                             <div>
                                 <h2 class="h5 fw-semibold mb-0">
@@ -299,15 +260,9 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Info do Petsitter -->
                         <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded-3 bg-light">
                             <div class="petsitter-avatar d-flex align-items-center justify-content-center rounded-circle border border-primary flex-shrink-0 overflow-hidden">
-                                <img
-                                    v-if="petsitter?.avatar_url"
-                                    :src="petsitter.avatar_url"
-                                    alt="Foto de perfil"
-                                    class="w-100 h-100 object-fit-cover"
-                                />
+                                <img v-if="petsitter?.avatar_url" :src="petsitter.avatar_url" alt="Foto de perfil" class="w-100 h-100 object-fit-cover"/>
                                 <UserRound v-else :size="32" class="text-secondary" />
                             </div>
 
@@ -317,7 +272,6 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Datas -->
                         <div class="row g-3 mb-3">
                             <div class="col-6">
                                 <div class="d-flex align-items-center gap-2">
@@ -344,22 +298,16 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Animais: apenas os nomes, sem avatares -->
                         <div v-if="booking.animals && booking.animals.length" class="mb-3">
                             <h3 class="h6 fw-semibold mb-2">Animais</h3>
 
                             <div class="d-flex flex-wrap gap-2">
-                                <span
-                                    v-for="animal in booking.animals"
-                                    :key="animal.id"
-                                    class="fw-semibold small"
-                                >
+                                <span v-for="animal in booking.animals" :key="animal.id" class="fw-semibold small">
                                     {{ animal.name }}
                                 </span>
                             </div>
                         </div>
 
-                        <!-- Preço -->
                         <div class="border-top pt-3">
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="text-secondary">Dias</span>
@@ -379,15 +327,8 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Ações -->
-                        <!-- Cancelar é do dono; o petsitter responde nos Pedidos -->
                         <div v-if="booking.status === 'pending' && !viewerIsBookingPetsitter" class="mt-3">
-                            <button
-                                type="button"
-                                class="btn btn-outline-danger w-100 rounded-pill py-2"
-                                :disabled="processingId !== null"
-                                @click="cancelBooking"
-                            >
+                            <button type="button" class="btn btn-outline-danger w-100 rounded-pill py-2" :disabled="processingId !== null" @click="cancelBooking">
                                 {{ processingId !== null ? 'A processar...' : 'Cancelar Reserva' }}
                             </button>
 

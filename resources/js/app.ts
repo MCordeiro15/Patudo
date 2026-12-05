@@ -8,6 +8,7 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import '../css/app.css';
+import '../css/patudo-modals.css';
 
 if (typeof window !== 'undefined') {
     void import('bootstrap');

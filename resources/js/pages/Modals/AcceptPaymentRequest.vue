@@ -147,14 +147,8 @@ onMounted(() => {
 </script>
 
 <template>
-    <div
-        v-if="show"
-        class="patudo-modal-backdrop"
-        @click.self="handleClose"
-        @keydown.escape="handleClose"
-    >
+    <div v-if="show" class="patudo-modal-backdrop" @click.self="handleClose" @keydown.escape="handleClose">
         <div class="patudo-modal-card" role="dialog" aria-modal="true">
-            <!-- Cabeçalho -->
             <div class="patudo-modal-header">
                 <div class="patudo-header-left">
                     <Clock :size="20" class="text-primary" />
@@ -162,19 +156,13 @@ onMounted(() => {
                         Confirmação de Pagamento
                     </h2>
                 </div>
-                <button
-                    type="button"
-                    class="patudo-close-btn"
-                    aria-label="Fechar"
-                    @click="handleClose"
-                >
+                <button type="button" class="patudo-close-btn" aria-label="Fechar" @click="handleClose">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                         <path d="M18 6L6 18M6 6l12 12" />
                     </svg>
                 </button>
             </div>
 
-            <!-- Mensagem de sucesso -->
             <div v-if="feedback.includes('sucesso')" class="patudo-success-banner">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <path d="M20 6L9 17l-5-5" />
@@ -182,7 +170,6 @@ onMounted(() => {
                 {{ feedback }}
             </div>
 
-            <!-- Mensagem de erro -->
             <div v-if="feedback && !feedback.includes('sucesso')" class="patudo-error-banner">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <circle cx="12" cy="12" r="10" />
@@ -191,26 +178,18 @@ onMounted(() => {
                 {{ feedback }}
             </div>
 
-            <!-- Corpo -->
             <div class="patudo-modal-body">
-                <!-- Loading -->
-                <div v-if="loading && !booking" class="patudo-loading-state">
+                 <div v-if="loading && !booking" class="patudo-loading-state">
                     <div class="patudo-spinner"></div>
                     <p class="patudo-empty-text">A carregar detalhes da reserva...</p>
                 </div>
 
                 <template v-else-if="booking">
-                    <!-- Info do proprietário -->
                     <div class="patudo-section">
                         <h3 class="patudo-section-title">Proprietário</h3>
                         <div class="patudo-owner-row">
                             <div class="patudo-owner-avatar">
-                                <img
-                                    v-if="owner?.avatar_url"
-                                    :src="owner.avatar_url"
-                                    :alt="owner?.name"
-                                    class="w-100 h-100 object-fit-cover"
-                                />
+                                <img v-if="owner?.avatar_url" :src="owner.avatar_url" :alt="owner?.name" class="w-100 h-100 object-fit-cover"/>
                                 <UserRound v-else :size="24" class="text-primary" />
                             </div>
                             <div>
@@ -219,7 +198,6 @@ onMounted(() => {
                         </div>
                     </div>
 
-                    <!-- Datas -->
                     <div class="patudo-section">
                         <h3 class="patudo-section-title">Datas</h3>
                         <div class="patudo-detail-row">
@@ -235,22 +213,12 @@ onMounted(() => {
                         </div>
                     </div>
 
-                    <!-- Animais -->
                     <div class="patudo-section">
                         <h3 class="patudo-section-title">Animais</h3>
                         <div class="patudo-animals-grid">
-                            <div
-                                v-for="animal in booking.animals"
-                                :key="animal.id"
-                                class="patudo-animal-card"
-                            >
+                            <div v-for="animal in booking.animals" :key="animal.id" class="patudo-animal-card">
                                 <div class="patudo-animal-avatar">
-                                    <img
-                                        v-if="animal.photo"
-                                        :src="animal.photo"
-                                        :alt="animal.name"
-                                        class="w-100 h-100 object-fit-cover"
-                                    />
+                                    <img v-if="animal.photo" :src="animal.photo" :alt="animal.name" class="w-100 h-100 object-fit-cover"/>
                                     <Dog v-else :size="20" class="text-primary" />
                                 </div>
                                 <div class="patudo-animal-details">
@@ -263,7 +231,6 @@ onMounted(() => {
                         </div>
                     </div>
 
-                    <!-- Preço -->
                     <div class="patudo-section">
                         <h3 class="patudo-section-title">Preço Total</h3>
                         <div class="patudo-price-row">
@@ -276,36 +243,23 @@ onMounted(() => {
                         </div>
                     </div>
 
-                    <!-- Estado -->
                     <div v-if="booking.status === 'pending'" class="patudo-status-pending">
                         <Clock :size="14" />
                         <span>Aguardando resposta</span>
                     </div>
                 </template>
 
-                <!-- Erro ao carregar -->
                 <div v-else class="patudo-empty-state">
                     <p class="patudo-empty-text">Não foi possível carregar a reserva.</p>
                 </div>
             </div>
 
-            <!-- Rodapé com ações -->
             <div v-if="booking?.status === 'pending'" class="patudo-modal-footer">
-                <button
-                    type="button"
-                    class="btn-patudo-reject"
-                    :disabled="submitting"
-                    @click="updateStatus('rejected')"
-                >
+                <button type="button" class="btn btn-outline-danger flex-fill d-inline-flex align-items-center justify-content-center gap-2" :disabled="submitting" @click="updateStatus('rejected')">
                     <XCircle :size="16" />
                     {{ submitting ? 'A rejeitar...' : 'Rejeitar' }}
                 </button>
-                <button
-                    type="button"
-                    class="btn-patudo-accept"
-                    :disabled="submitting"
-                    @click="updateStatus('approved')"
-                >
+                <button type="button" class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2" :disabled="submitting" @click="updateStatus('approved')">
                     <CheckCircle :size="16" />
                     {{ submitting ? 'A confirmar...' : 'Confirmar' }}
                 </button>
@@ -314,11 +268,7 @@ onMounted(() => {
                 <span class="patudo-footer-note">
                     {{ booking?.status === 'approved' ? 'Reserva já confirmada' : booking?.status === 'rejected' ? 'Reserva já rejeitada' : 'Reserva finalizada' }}
                 </span>
-                <button
-                    type="button"
-                    class="btn-patudo-outline-pill"
-                    @click="handleClose"
-                >
+                <button type="button" class="btn btn-outline-primary" @click="handleClose">
                     Fechar
                 </button>
             </div>
@@ -327,17 +277,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .patudo-modal-card {
     position: relative;
     width: 100%;
@@ -353,7 +292,6 @@ onMounted(() => {
     flex-direction: column;
 }
 
-/* Cabeçalho */
 .patudo-modal-header {
     display: flex;
     align-items: center;
@@ -392,7 +330,6 @@ onMounted(() => {
     opacity: 0.65;
 }
 
-/* Banners */
 .patudo-success-banner {
     display: flex;
     align-items: center;
@@ -417,14 +354,12 @@ onMounted(() => {
     border-bottom: 1px solid #fecaca;
 }
 
-/* Corpo */
 .patudo-modal-body {
     padding: 1.15rem 1.5rem;
     overflow-y: auto;
     flex: 1;
 }
 
-/* Secções */
 .patudo-section {
     margin-bottom: 1.25rem;
 }
@@ -442,7 +377,6 @@ onMounted(() => {
     margin: 0 0 0.5rem 0;
 }
 
-/* Proprietário */
 .patudo-owner-row {
     display: flex;
     align-items: center;
@@ -465,7 +399,6 @@ onMounted(() => {
     justify-content: center;
 }
 
-/* Detalhes */
 .patudo-detail-row {
     display: flex;
     align-items: center;
@@ -489,7 +422,6 @@ onMounted(() => {
     border: 1px solid #e5d5c5;
 }
 
-/* Animais */
 .patudo-animals-grid {
     display: flex;
     flex-direction: column;
@@ -523,7 +455,6 @@ onMounted(() => {
     min-width: 0;
 }
 
-/* Preço */
 .patudo-price-row {
     display: flex;
     align-items: baseline;
@@ -545,7 +476,6 @@ onMounted(() => {
     color: #6e5239;
 }
 
-/* Estado pendente */
 .patudo-status-pending {
     display: flex;
     align-items: center;
@@ -560,9 +490,7 @@ onMounted(() => {
     margin-top: 0.5rem;
 }
 
-/* Loading & Empty */
-.patudo-loading-state,
-.patudo-empty-state {
+.patudo-loading-state, .patudo-empty-state {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -591,7 +519,6 @@ onMounted(() => {
     margin: 0;
 }
 
-/* Rodapé */
 .patudo-modal-footer {
     display: flex;
     align-items: center;
@@ -609,77 +536,6 @@ onMounted(() => {
     font-size: 0.72rem;
     color: #6e5239;
     font-weight: 600;
-}
-
-.btn-patudo-accept {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    background-color: #c4450c;
-    color: #ffffff;
-    border: none;
-    border-radius: 9999px;
-    padding: 0.6rem 1rem;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
-.btn-patudo-accept:hover:not(:disabled) {
-    background-color: #9a3609;
-}
-
-.btn-patudo-accept:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.btn-patudo-reject {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    background-color: #ffffff;
-    color: #c4450c;
-    border: 1.3px solid #c4450c;
-    border-radius: 9999px;
-    padding: 0.6rem 1rem;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
-.btn-patudo-reject:hover:not(:disabled) {
-    background-color: #fffaf3;
-}
-
-.btn-patudo-reject:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.btn-patudo-outline-pill {
-    background-color: #ffffff;
-    color: #c4450c;
-    border: 1.3px solid #c4450c;
-    border-radius: 9999px;
-    padding: 0.38rem 1.15rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
-.btn-patudo-outline-pill:hover {
-    background-color: #fffaf3;
 }
 
 .text-primary {

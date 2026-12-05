@@ -265,7 +265,7 @@ const logout = () => router.post('/logout');
             <footer class="d-flex justify-content-end align-items-center gap-3 pt-4 mt-4">
                 <button
                     type="button"
-                    class="btn btn-outline-primary"
+                    class="btn btn-outline-danger-secondary"
                     :disabled="isSaving"
                     @click="cancelChanges"
                 >
@@ -320,7 +320,7 @@ const logout = () => router.post('/logout');
                         </div>
 
                         <div class="d-flex justify-content-end gap-2 pt-2">
-                            <button type="button" class="btn btn-outline-primary" @click="showPasswordModal = false">
+                            <button type="button" class="btn btn-outline-danger-secondary" @click="showPasswordModal = false">
                                 Cancelar
                             </button>
                             <button type="submit" class="btn btn-primary">
