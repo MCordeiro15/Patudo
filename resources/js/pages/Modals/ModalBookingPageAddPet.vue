@@ -144,33 +144,10 @@ onBeforeUnmount(clearPreview);
 </script>
 
 <template>
-    <div
-        v-if="show"
-        class="patudo-modal-backdrop"
-        @click.self="close"
-        @keydown.escape="close"
-    >
-        <div
-            class="patudo-modal-card patudo-add-pet-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reservation-add-pet-title"
-        >
-            <button
-                type="button"
-                class="patudo-close-btn"
-                aria-label="Fechar"
-                @click="close"
-            >
-                <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                >
+    <div v-if="show" class="patudo-modal-backdrop" @click.self="close" @keydown.escape="close">
+        <div class="patudo-modal-card patudo-add-pet-card" role="dialog" aria-modal="true" aria-labelledby="reservation-add-pet-title">
+            <button type="button" class="patudo-close-btn" aria-label="Fechar" @click="close">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
                     <path d="M18 6L6 18M6 6l12 12" />
                 </svg>
             </button>
@@ -182,58 +159,25 @@ onBeforeUnmount(clearPreview);
             </div>
 
             <form @submit.prevent="submit" novalidate>
-                <div
-                    v-if="generalError"
-                    class="alert alert-danger rounded-3 py-2 small mb-3"
-                    role="alert"
-                >
+                <div v-if="generalError" class="alert alert-danger rounded-3 py-2 small mb-3" role="alert">
                     {{ generalError }}
                 </div>
 
                 <div class="d-flex align-items-center gap-3 mb-4">
-                    <label
-                        for="reservation-pet-photo"
-                        class="patudo-pet-photo-circle flex-shrink-0"
-                        title="Escolher fotografia"
-                    >
-                        <img
-                            v-if="photoPreview"
-                            :src="photoPreview"
-                            alt="Fotografia do animal"
-                            class="patudo-pet-photo-img"
-                        />
-                        <svg
-                            v-else
-                            width="34"
-                            height="34"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.6"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
+                    <label for="reservation-pet-photo" class="patudo-pet-photo-circle flex-shrink-0" title="Escolher fotografia">
+                        <img v-if="photoPreview" :src="photoPreview" alt="Fotografia do animal" class="patudo-pet-photo-img"/>
+                        <svg v-else width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="3" y="3" width="18" height="18" rx="2" />
                             <circle cx="8.5" cy="8.5" r="1.5" />
                             <path d="M21 15l-5-5L5 21" />
                         </svg>
                     </label>
 
-                    <label
-                        for="reservation-pet-photo"
-                        class="btn-patudo-avatar-pill"
-                    >
+                    <label for="reservation-pet-photo" class="btn-patudo-avatar-pill">
                         Alterar foto
                     </label>
 
-                    <input
-                        id="reservation-pet-photo"
-                        ref="photoInput"
-                        class="d-none"
-                        type="file"
-                        accept="image/jpeg,image/png"
-                        @change="handlePhotoChange"
-                    />
+                    <input id="reservation-pet-photo" ref="photoInput" class="d-none" type="file" accept="image/jpeg,image/png" @change="handlePhotoChange"/>
                 </div>
                 <InputError :message="errors.photo?.[0]" class="mb-3" />
 
@@ -241,32 +185,18 @@ onBeforeUnmount(clearPreview);
                     <label for="reservation-pet-name" class="patudo-field-label">
                         Nome *
                     </label>
-                    <input
-                        id="reservation-pet-name"
-                        :value="name"
-                        @input="handleNameInput"
-                        class="patudo-bordered-input"
-                        :class="{ 'is-invalid': errors.name }"
-                        maxlength="255"
-                        required
-                    />
+                    <input id="reservation-pet-name" :value="name" @input="handleNameInput" class="patudo-bordered-input" :class="{ 'is-invalid': errors.name }" maxlength="255" required/>
                     <InputError :message="errors.name?.[0]" />
                 </div>
 
                 <fieldset class="mb-3">
                     <legend class="patudo-field-label">Espécie *</legend>
                     <div class="d-flex gap-2">
-                        <label
-                            class="patudo-species-option flex-fill"
-                            :class="{ 'patudo-species-option--selected': species === 'Cão' }"
-                        >
+                        <label class="patudo-species-option flex-fill" :class="{ 'patudo-species-option--selected': species === 'Cão' }">
                             <span>Cão</span>
                             <input v-model="species" type="radio" value="Cão" required />
                         </label>
-                        <label
-                            class="patudo-species-option flex-fill"
-                            :class="{ 'patudo-species-option--selected': species === 'Gato' }"
-                        >
+                        <label class="patudo-species-option flex-fill" :class="{ 'patudo-species-option--selected': species === 'Gato' }">
                             <span>Gato</span>
                             <input v-model="species" type="radio" value="Gato" required />
                         </label>
@@ -279,31 +209,14 @@ onBeforeUnmount(clearPreview);
                         <label for="reservation-pet-breed" class="patudo-field-label">
                             Raça
                         </label>
-                        <input
-                            id="reservation-pet-breed"
-                            :value="breed"
-                            @input="handleBreedInput"
-                            class="patudo-bordered-input"
-                            :class="{ 'is-invalid': errors.breed }"
-                            maxlength="255"
-                            required
-                        />
+                        <input id="reservation-pet-breed" :value="breed" @input="handleBreedInput" class="patudo-bordered-input" :class="{ 'is-invalid': errors.breed }" maxlength="255" required/>
                         <InputError :message="errors.breed?.[0]" />
                     </div>
                     <div class="col-5">
                         <label for="reservation-pet-age" class="patudo-field-label">
                             Idade (anos)
                         </label>
-                        <input
-                            id="reservation-pet-age"
-                            v-model="age"
-                            type="number"
-                            min="0"
-                            max="99"
-                            class="patudo-bordered-input"
-                            :class="{ 'is-invalid': errors.age }"
-                            required
-                        />
+                        <input id="reservation-pet-age" v-model="age" type="number" min="0" max="99" class="patudo-bordered-input" :class="{ 'is-invalid': errors.age }" required/>
                         <InputError :message="errors.age?.[0]" />
                     </div>
                 </div>
@@ -313,32 +226,15 @@ onBeforeUnmount(clearPreview);
                         Notas para o cuidador
                         <span class="fw-normal">(opcional)</span>
                     </label>
-                    <textarea
-                        id="reservation-pet-notes"
-                        v-model="notes"
-                        rows="2"
-                        maxlength="1000"
-                        class="patudo-bordered-textarea"
-                        :class="{ 'is-invalid': errors.special_needs }"
-                        placeholder="Alergias, medicação, hábitos..."
-                    ></textarea>
+                    <textarea id="reservation-pet-notes" v-model="notes" rows="2" maxlength="1000" class="patudo-bordered-textarea" :class="{ 'is-invalid': errors.special_needs }" placeholder="Alergias, medicação, hábitos..."></textarea>
                     <InputError :message="errors.special_needs?.[0]" />
                 </div>
 
                 <div class="patudo-add-pet-actions pt-2">
-                    <button
-                        type="button"
-                        class="btn btn-outline-danger-secondary"
-                        :disabled="submitting"
-                        @click="close"
-                    >
+                    <button type="button" class="btn btn-outline-danger-secondary" :disabled="submitting" @click="close">
                         Cancelar
                     </button>
-                    <button
-                        type="submit"
-                        class="btn btn-primary"
-                        :disabled="submitting"
-                    >
+                    <button type="submit" class="btn btn-primary" :disabled="submitting">
                         {{ submitting ? 'A guardar...' : 'Guardar animal' }}
                     </button>
                 </div>

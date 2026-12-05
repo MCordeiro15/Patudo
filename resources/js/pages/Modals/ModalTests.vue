@@ -1,5 +1,3 @@
-<!-- Página Vue: ModalTests.vue -->
-<!-- Vue page: ModalTests.vue -->
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
@@ -55,24 +53,9 @@ const mockPet = {
 <template>
     <Head title="Bancada de Modais" />
 
-    <div
-        style="
-            position: fixed;
-            inset: 0;
-            background-color: #fffbf6;
-            z-index: 10;
-            padding: 40px;
-            overflow-y: auto;
-        "
-    >
+    <div style="position: fixed;inset: 0;background-color: #fffbf6;z-index: 10;padding: 40px;overflow-y: auto;">
         <h1
-            style="
-                font-size: 28px;
-                font-weight: bold;
-                margin-bottom: 8px;
-                color: #111827;
-            "
-        >
+            style="font-size: 28px;font-weight: bold;margin-bottom: 8px;color: #111827;">
             Bancada de Testes de Modais
         </h1>
         <p style="color: #6b7280; margin-bottom: 24px">
@@ -129,83 +112,33 @@ const mockPet = {
 
         <ModalAddPet :show="showAddPet" @close="showAddPet = false" />
 
-        <ModalPetDetails
-            :show="showPetDetails"
-            :pet="mockPet"
-            @close="showPetDetails = false"
-        />
+        <ModalPetDetails :show="showPetDetails" :pet="mockPet" @close="showPetDetails = false"/>
 
-        <ModalEditOwnerProfile
-            :show="showEditOwner"
-            @close="showEditOwner = false"
-        />
+        <ModalEditOwnerProfile :show="showEditOwner" @close="showEditOwner = false"/>
 
-        <ModalEditPetsitterProfile
-            :show="showEditPetsitter"
-            :petsitter="null"
-            @close="showEditPetsitter = false"
-        />
+        <ModalEditPetsitterProfile :show="showEditPetsitter" :petsitter="null" @close="showEditPetsitter = false"/>
 
-        <ModalFormPetsitter
-            :show="showFormPetsitter"
-            @close="showFormPetsitter = false"
-        />
+        <ModalFormPetsitter :show="showFormPetsitter" @close="showFormPetsitter = false"/>
 
         <ModalNewPost :show="showNewPost" @close="showNewPost = false" />
 
-        <ModalReviewPetsitter
-            :show="showReview"
-            :petsitter="{ id: 1, name: 'João Silva', avatar_url: null, service_summary: 'Cuidado de cães · 12/11 – 15/11/2026' }"
-            @close="showReview = false"
-        />
+        <ModalReviewPetsitter :show="showReview" :petsitter="{ id: 1, name: 'João Silva', avatar_url: null, service_summary: 'Cuidado de cães · 12/11 – 15/11/2026' }" @close="showReview = false"/>
 
         <ModalReportPetsitter :show="showReport" @close="showReport = false" />
 
-        <ModalNotifications
-            :show="showNotifications"
-            @close="showNotifications = false"
-        />
+        <ModalNotifications :show="showNotifications" @close="showNotifications = false"/>
 
-        <AcceptPaymentRequest
-            :show="showAcceptBooking"
-            :bookingId="1"
-            @close="showAcceptBooking = false"
-        />
+        <AcceptPaymentRequest :show="showAcceptBooking" :bookingId="1" @close="showAcceptBooking = false"/>
 
-        <ModalBookingPageAddPet
-            :show="showAddPetToBooking"
-            :bookingId="1"
-            @close="showAddPetToBooking = false"
-        />
+        <ModalBookingPageAddPet :show="showAddPetToBooking" :bookingId="1" @close="showAddPetToBooking = false"/>
 
-        <ModalPayment
-            :show="showPayment"
-            service-label="Serviço de Pet Sitting - Petsitter João"
-            :amount="50"
-            @close="showPayment = false"
-            @paid="router.visit('/payment-confirmed')"
-        />
+        <ModalPayment :show="showPayment" service-label="Serviço de Pet Sitting - Petsitter João" :amount="50" @close="showPayment = false" @paid="router.visit('/payment-confirmed')"/>
 
-        <ModalConfirmDelete
-            :show="showDeleteAnimal"
-            title="Remover Animal"
-            :item-name="mockPet.name"
-            @close="showDeleteAnimal = false"
-        />
+        <ModalConfirmDelete :show="showDeleteAnimal" title="Remover Animal" :item-name="mockPet.name" @close="showDeleteAnimal = false"/>
 
-        <ModalConfirmDelete
-            :show="showDeletePost"
-            title="Remover Publicação"
-            variant="primary"
-            item-name="Título de teste da publicação"
-            @close="showDeletePost = false"
-        />
+        <ModalConfirmDelete :show="showDeletePost" title="Remover Publicação" variant="primary" item-name="Título de teste da publicação" @close="showDeletePost = false"/>
 
-        <ModalEditPost
-            :show="showEditPost"
-            :post="null"
-            @close="showEditPost = false"
-        />
+        <ModalEditPost :show="showEditPost" :post="null" @close="showEditPost = false"/>
     </div>
 </template>
 

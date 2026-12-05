@@ -1,12 +1,9 @@
-<!-- Modal de confirmação de pagamento da reserva (cartão de crédito). -->
-<!-- Booking payment confirmation modal (credit card). -->
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import {computed, ref, watch} from 'vue';
 
 const props = withDefaults(
     defineProps<{
         show: boolean;
-        // Descrição do serviço, ex: "Serviço de Pet Sitting - Petsitter João"
         serviceLabel?: string;
         amount?: number;
         processing?: boolean;
@@ -18,7 +15,6 @@ const props = withDefaults(
     },
 );
 
-// 'paid' não leva dados do cartão: o pai decide o que fazer (chamar API, redirecionar...).
 const emit = defineEmits<{
     (e: 'close'): void;
     (e: 'paid'): void;
@@ -112,33 +108,11 @@ const pay = () => {
 </script>
 
 <template>
-    <div
-        v-if="show"
-        class="patudo-modal-backdrop"
-        @click.self="close"
-        @keydown.escape="close"
-    >
-        <div
-            class="patudo-modal-card patudo-payment-card"
-            role="dialog"
-            aria-modal="true"
-        >
-            <button
-                type="button"
-                class="patudo-close-btn"
-                aria-label="Fechar"
-                @click="close"
-            >
-                <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                >
-                    <path d="M18 6L6 18M6 6l12 12" />
+    <div v-if="show" class="patudo-modal-backdrop" @click.self="close" @keydown.escape="close">
+        <div class="patudo-modal-card patudo-payment-card" role="dialog" aria-modal="true">
+            <button type="button" class="patudo-close-btn" aria-label="Fechar" @click="close">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                    <path d="M18 6L6 18M6 6l12 12"/>
                 </svg>
             </button>
 
@@ -158,21 +132,9 @@ const pay = () => {
 
                 <div class="mb-3">
                     <label class="patudo-field-label" for="card-number">Número do Cartão *</label>
-                    <input
-                        id="card-number"
-                        :value="cardNumber"
-                        type="text"
-                        inputmode="numeric"
-                        maxlength="19"
-                        autocomplete="cc-number"
-                        class="patudo-bordered-input"
-                        :class="{ invalid: (submitted || cardNumberTouched) && !cardValid }"
-                        :aria-invalid="(submitted || cardNumberTouched) && !cardValid"
-                        :aria-describedby="(submitted || cardNumberTouched) && !cardValid ? 'card-number-error' : undefined"
-                        @input="onCardInput"
-                        @blur="cardNumberTouched = true"
-                    />
-                    <p v-if="(submitted || cardNumberTouched) && !cardValid" id="card-number-error" class="patudo-field-error" role="alert">
+                    <input id="card-number" :value="cardNumber" type="text" inputmode="numeric" maxlength="19" autocomplete="cc-number" class="patudo-bordered-input" :class="{ invalid: (submitted || cardNumberTouched) && !cardValid }" :aria-invalid="(submitted || cardNumberTouched) && !cardValid" :aria-describedby="(submitted || cardNumberTouched) && !cardValid ? 'card-number-error' : undefined" @input="onCardInput" @blur="cardNumberTouched = true"/>
+                    <p v-if="(submitted || cardNumberTouched) && !cardValid" id="card-number-error"
+                       class="patudo-field-error" role="alert">
                         {{ cardError }}
                     </p>
                 </div>
@@ -180,49 +142,25 @@ const pay = () => {
                 <div class="d-flex gap-3">
                     <div class="flex-fill mb-3">
                         <label class="patudo-field-label" for="card-expiry">Data de Validade *</label>
-                        <input
-                            id="card-expiry"
-                            :value="expiry"
-                            type="text"
-                            inputmode="numeric"
-                            maxlength="5"
-                            placeholder="MM/AA"
-                            autocomplete="cc-exp"
-                            class="patudo-bordered-input"
-                            :class="{ invalid: (submitted || expiryTouched) && !expiryValid }"
-                            :aria-invalid="(submitted || expiryTouched) && !expiryValid"
-                            :aria-describedby="(submitted || expiryTouched) && !expiryValid ? 'card-expiry-error' : undefined"
-                            @input="onExpiryInput"
-                            @blur="expiryTouched = true"
-                        />
-                        <p v-if="(submitted || expiryTouched) && !expiryValid" id="card-expiry-error" class="patudo-field-error" role="alert">
+                        <input id="card-expiry" :value="expiry" type="text" inputmode="numeric" maxlength="5" placeholder="MM/AA" autocomplete="cc-exp" class="patudo-bordered-input" :class="{ invalid: (submitted || expiryTouched) && !expiryValid }" :aria-invalid="(submitted || expiryTouched) && !expiryValid" :aria-describedby="(submitted || expiryTouched) && !expiryValid ? 'card-expiry-error' : undefined" @input="onExpiryInput" @blur="expiryTouched = true"/>
+                        <p v-if="(submitted || expiryTouched) && !expiryValid" id="card-expiry-error"
+                           class="patudo-field-error" role="alert">
                             {{ expiryError }}
                         </p>
                     </div>
                     <div class="flex-fill mb-3">
                         <label class="patudo-field-label" for="card-cvv">CVV *</label>
-                        <input
-                            id="card-cvv"
-                            :value="cvv"
-                            type="password"
-                            inputmode="numeric"
-                            maxlength="3"
-                            autocomplete="cc-csc"
-                            class="patudo-bordered-input"
-                            :class="{ invalid: (submitted || cvvTouched) && !cvvValid }"
-                            :aria-invalid="(submitted || cvvTouched) && !cvvValid"
-                            :aria-describedby="(submitted || cvvTouched) && !cvvValid ? 'card-cvv-error' : undefined"
-                            @input="onCvvInput"
-                            @blur="cvvTouched = true"
-                        />
-                        <p v-if="(submitted || cvvTouched) && !cvvValid" id="card-cvv-error" class="patudo-field-error" role="alert">
+                        <input id="card-cvv" :value="cvv" type="password" inputmode="numeric" maxlength="3" autocomplete="cc-csc" class="patudo-bordered-input" :class="{ invalid: (submitted || cvvTouched) && !cvvValid }" :aria-invalid="(submitted || cvvTouched) && !cvvValid" :aria-describedby="(submitted || cvvTouched) && !cvvValid ? 'card-cvv-error' : undefined" @input="onCvvInput" @blur="cvvTouched = true"/>
+                        <p v-if="(submitted || cvvTouched) && !cvvValid" id="card-cvv-error" class="patudo-field-error"
+                           role="alert">
                             {{ cvvError }}
                         </p>
                     </div>
                 </div>
 
                 <div class="patudo-payment-actions pt-2">
-                    <button type="button" class="btn btn-outline-danger-secondary" :disabled="processing" @click="close">
+                    <button type="button" class="btn btn-outline-danger-secondary" :disabled="processing"
+                            @click="close">
                         Cancelar
                     </button>
                     <button type="submit" class="btn btn-primary">
@@ -301,9 +239,8 @@ const pay = () => {
     font-size: 0.86rem;
     color: #231810;
     outline: none;
-    transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease;
+    transition: border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .patudo-bordered-input:focus {

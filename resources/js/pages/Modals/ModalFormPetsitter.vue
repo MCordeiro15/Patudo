@@ -30,14 +30,12 @@ const errors = ref<FormErrors>({});
 const isLoading = ref(false);
 const generalError = ref('');
 
-// value = o que o back-end guarda (inglês), label = o que o utilizador vê (português)
 const sexOptions = [
     { value: 'male', label: 'Masculino' },
     { value: 'female', label: 'Feminino' },
     { value: 'other', label: 'Outro' },
 ];
 
-// Nome: só letras (com acentos) e espaços; o resto nem chega a aparecer no campo (como no ModalEditPetsitterProfile)
 const sanitizeName = (value: string) => value.replace(/[^\p{L} ]/gu, '');
 const handleNameInput = (event: Event) => {
     const input = event.target as HTMLInputElement;
@@ -45,8 +43,6 @@ const handleNameInput = (event: Event) => {
     input.value = name.value;
 };
 
-// Código postal: só algarismos, no formato 0000-000. O hífen aparece sozinho depois do 4.º algarismo
-// (menos ao apagar, senão não dava para apagar o hífen) e só deixa mais 3 algarismos a seguir.
 const handlePostcodeInput = (event: Event) => {
     const input = event.target as HTMLInputElement;
     const digits = input.value.replace(/\D/g, '').slice(0, 7);
@@ -63,7 +59,6 @@ const handlePostcodeInput = (event: Event) => {
     input.value = postcode.value;
 };
 
-// Limites do preço por dia: os mesmos do back-end (Petsitter::MIN_PRICE_PER_DAY / MAX_PRICE_PER_DAY)
 const MIN_PRICE = 5;
 const MAX_PRICE = 200;
 
@@ -73,14 +68,12 @@ const sizeOptions = [
     { value: 'large', label: 'Porte Grande' },
 ];
 
-// mesmos valores que o ModalEditPetsitterProfile usa
 const animalOptions = [
     { value: 'dog', label: 'Cão' },
     { value: 'cat', label: 'Gato' },
     { value: 'other', label: 'Outro' },
 ];
 
-// nome do campo no back-end -> nome do campo neste formulário (para mostrar o erro no sítio certo)
 const errorFieldMap: Record<string, string> = {
     service_location: 'location',
     postal_code: 'postcode',
@@ -95,7 +88,6 @@ const mapBackendErrors = (backendErrors: FormErrors): FormErrors => {
     const mapped: FormErrors = {};
 
     for (const [key, messages] of Object.entries(backendErrors)) {
-        // accepted_sizes.0 -> accepted_sizes
         const baseKey = key.split('.')[0];
         mapped[errorFieldMap[baseKey] ?? baseKey] ??= messages;
     }
@@ -163,7 +155,6 @@ const submit = async () => {
     errors.value = {};
     generalError.value = '';
 
-    // O required nativo não serve para grupos de checkboxes nem para o ficheiro
     if (sizes.value.length === 0) {
         errors.value.sizes = ['Seleciona pelo menos um porte.'];
     }
@@ -189,8 +180,6 @@ const submit = async () => {
             .find((row) => row.startsWith('XSRF-TOKEN='))
             ?.split('=')[1];
 
-        // multipart por causa do ficheiro (sem Content-Type: o browser define-o)
-        // nomes dos campos como o back-end os valida (PetsitterController@store)
         const body = new FormData();
         body.append('name', name.value.trim());
         if (sex.value) body.append('sex', sex.value);
@@ -200,7 +189,6 @@ const submit = async () => {
         body.append('postal_code', postcode.value.trim());
         sizes.value.forEach((s) => body.append('accepted_sizes[]', s));
         body.append('accepted_animal_types[]', animalType.value);
-        // o v-model de um input type="number" dá um número, por isso passa por String()
         body.append('price_per_day', String(price.value));
         body.append('experience', about.value.trim());
         body.append('identification_documents', documentFile.value as File);
@@ -238,55 +226,23 @@ const submit = async () => {
 </script>
 
 <template>
-    <div
-        v-if="show"
-        class="patudo-modal-backdrop position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
-        @click.self="close"
-        @keydown.escape="close"
-    >
-        <div
-            class="patudo-modal modal-content w-100 border border-primary shadow overflow-hidden"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-petsitter-title"
-        >
-            <div
-                class="d-flex justify-content-between align-items-center flex-shrink-0 px-4 py-3 border-bottom border-primary"
-            >
+    <div v-if="show" class="patudo-modal-backdrop position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3" @click.self="close" @keydown.escape="close">
+        <div class="patudo-modal modal-content w-100 border border-primary shadow overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-petsitter-title">
+            <div class="d-flex justify-content-between align-items-center flex-shrink-0 px-4 py-3 border-bottom border-primary">
                 <h2 id="modal-petsitter-title" class="h5 fw-bold mb-0">
                     Quero ser petsitter
                 </h2>
 
-                <button
-                    type="button"
-                    class="btn border-0 p-1 text-body"
-                    aria-label="Fechar"
-                    @click="close"
-                >
-                    <svg
-                        width="30"
-                        height="30"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                    >
+                <button type="button" class="btn border-0 p-1 text-body" aria-label="Fechar" @click="close">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                         <path d="M18 6L6 18M6 6l12 12" />
                     </svg>
                 </button>
             </div>
 
-            <form
-                class="d-flex flex-column flex-grow-1 min-h-0"
-                @submit.prevent="submit"
-            >
+            <form class="d-flex flex-column flex-grow-1 min-h-0" @submit.prevent="submit">
                 <div class="flex-grow-1 min-h-0 overflow-y-auto px-4 py-3">
-                    <div
-                        v-if="generalError"
-                        class="alert alert-danger rounded-3 py-2 small mb-3"
-                        role="alert"
-                    >
+                    <div v-if="generalError" class="alert alert-danger rounded-3 py-2 small mb-3" role="alert">
                         {{ generalError }}
                     </div>
 
@@ -294,54 +250,25 @@ const submit = async () => {
 
                     <div class="row g-2 mb-3">
                         <div class="col-12 col-md-8">
-                            <label
-                                for="petsitter-name"
-                                class="form-label fw-bold small mb-1"
-                            >
+                            <label for="petsitter-name" class="form-label fw-bold small mb-1">
                                 Nome completo *
                             </label>
 
-                            <input
-                                id="petsitter-name"
-                                :value="name"
-                                type="text"
-                                class="form-control patudo-field rounded-3"
-                                :class="{ 'is-invalid': errors.name }"
-                                placeholder="Insira o seu nome completo"
-                                autocomplete="name"
-                                required
-                                aria-required="true"
-                                @input="handleNameInput"
-                            />
-
+                            <input id="petsitter-name" :value="name" type="text" class="form-control patudo-field rounded-3" :class="{ 'is-invalid': errors.name }" placeholder="Insira o seu nome completo" autocomplete="name" required aria-required="true" @input="handleNameInput"/>
                             <InputError :message="errors.name?.[0]" />
                         </div>
 
                         <div class="col-12 col-md-4">
-                            <label
-                                for="petsitter-sex"
-                                class="form-label fw-bold small mb-1"
-                            >
+                            <label for="petsitter-sex" class="form-label fw-bold small mb-1">
                                 Sexo
                             </label>
 
-                            <select
-                                id="petsitter-sex"
-                                v-model="sex"
-                                class="form-select patudo-field rounded-3"
-                                :class="[
+                            <select id="petsitter-sex" v-model="sex" class="form-select patudo-field rounded-3" :class="[
                                     { 'is-invalid': errors.sex },
                                     sex ? 'text-body' : 'text-secondary',
-                                ]"
-                            >
+                                ]">
                                 <option value="">Selecionar</option>
-
-                                <option
-                                    v-for="option in sexOptions"
-                                    :key="option.value"
-                                    :value="option.value"
-                                    class="text-body"
-                                >
+                                <option v-for="option in sexOptions" :key="option.value" :value="option.value" class="text-body">
                                     {{ option.label }}
                                 </option>
                             </select>
@@ -352,102 +279,42 @@ const submit = async () => {
 
                     <div class="row g-2 mb-3">
                         <div class="col-12 col-md-8">
-                            <label
-                                for="petsitter-service"
-                                class="form-label fw-bold small mb-1"
-                            >
+                            <label for="petsitter-service" class="form-label fw-bold small mb-1">
                                 O teu primeiro serviço *
                             </label>
 
-                            <!-- texto livre: o candidato escreve o seu serviço; os outros criam-se depois no perfil -->
-                            <input
-                                id="petsitter-service"
-                                v-model="service"
-                                type="text"
-                                maxlength="50"
-                                class="form-control patudo-field rounded-3"
-                                :class="{ 'is-invalid': errors.service }"
-                                placeholder="Ex.: Pet sitting em casa"
-                                required
-                                aria-required="true"
-                            />
-
+                            <input id="petsitter-service" v-model="service" type="text" maxlength="50" class="form-control patudo-field rounded-3" :class="{ 'is-invalid': errors.service }" placeholder="Ex.: Pet sitting em casa" required aria-required="true"/>
                             <InputError :message="errors.service?.[0]" />
                         </div>
 
                         <div class="col-12 col-md-4">
-                            <label
-                                for="petsitter-age"
-                                class="form-label fw-bold small mb-1"
-                            >
+                            <label for="petsitter-age" class="form-label fw-bold small mb-1">
                                 Idade *
                             </label>
 
-                            <input
-                                id="petsitter-age"
-                                v-model="age"
-                                type="number"
-                                min="18"
-                                step="1"
-                                class="form-control patudo-field rounded-3"
-                                :class="{ 'is-invalid': errors.age }"
-                                placeholder="Ex.: 25"
-                                required
-                                aria-required="true"
-                            />
+                            <input id="petsitter-age" v-model="age" type="number" min="18" step="1" class="form-control patudo-field rounded-3" :class="{ 'is-invalid': errors.age }" placeholder="Ex.: 25" required aria-required="true"/>
 
                             <InputError :message="errors.age?.[0]" />
                         </div>
                     </div>
 
                     <div class="row g-2 mb-3">
-                        <!-- 8 + 4 colunas, como as linhas de cima (Nome/Sexo e Serviço/Idade) -->
                         <div class="col-12 col-md-8">
-                            <label
-                                for="petsitter-location"
-                                class="form-label fw-bold small mb-1"
-                            >
+                            <label for="petsitter-location" class="form-label fw-bold small mb-1">
                                 Localização *
                             </label>
 
-                            <input
-                                id="petsitter-location"
-                                v-model="location"
-                                type="text"
-                                class="form-control patudo-field rounded-3"
-                                :class="{ 'is-invalid': errors.location }"
-                                placeholder="Insira a sua cidade"
-                                autocomplete="address-level2"
-                                required
-                                aria-required="true"
-                            />
+                            <input id="petsitter-location" v-model="location" type="text" class="form-control patudo-field rounded-3" :class="{ 'is-invalid': errors.location }" placeholder="Insira a sua cidade" autocomplete="address-level2" required aria-required="true"/>
 
                             <InputError :message="errors.location?.[0]" />
                         </div>
 
                         <div class="col-12 col-md-4">
-                            <label
-                                for="petsitter-postcode"
-                                class="form-label fw-bold small mb-1"
-                            >
+                            <label for="petsitter-postcode" class="form-label fw-bold small mb-1">
                                 Código postal *
                             </label>
 
-                            <input
-                                id="petsitter-postcode"
-                                :value="postcode"
-                                type="text"
-                                inputmode="numeric"
-                                pattern="\d{4}-\d{3}"
-                                title="Formato: 0000-000"
-                                class="form-control patudo-field rounded-3"
-                                :class="{ 'is-invalid': errors.postcode }"
-                                placeholder="0000-000"
-                                autocomplete="postal-code"
-                                required
-                                aria-required="true"
-                                @input="handlePostcodeInput"
-                            />
+                            <input id="petsitter-postcode" :value="postcode" type="text" inputmode="numeric" pattern="\d{4}-\d{3}" title="Formato: 0000-000" class="form-control patudo-field rounded-3" :class="{ 'is-invalid': errors.postcode }" placeholder="0000-000" autocomplete="postal-code" required aria-required="true" @input="handlePostcodeInput"/>
 
                             <InputError :message="errors.postcode?.[0]" />
                         </div>
@@ -463,61 +330,31 @@ const submit = async () => {
                                 Portes aceites *
                             </legend>
 
-                            <div
-                                v-for="option in sizeOptions"
-                                :key="option.value"
-                                class="form-check"
-                            >
-                                <input
-                                    :id="`petsitter-size-${option.value}`"
-                                    v-model="sizes"
-                                    type="checkbox"
-                                    class="form-check-input"
-                                    :value="option.value"
-                                />
+                            <div v-for="option in sizeOptions" :key="option.value" class="form-check">
+                                <input :id="`petsitter-size-${option.value}`" v-model="sizes" type="checkbox" class="form-check-input" :value="option.value"/>
 
-                                <label
-                                    :for="`petsitter-size-${option.value}`"
-                                    class="form-check-label small"
-                                >
+                                <label :for="`petsitter-size-${option.value}`" class="form-check-label small">
                                     {{ option.label }}
                                 </label>
                             </div>
 
-                            <InputError
-                                :message="(errors.sizes ?? errors['sizes.0'])?.[0]"
-                            />
+                            <InputError :message="(errors.sizes ?? errors['sizes.0'])?.[0]"/>
                         </fieldset>
 
                         <div class="col-12 col-md-4">
-                            <label
-                                for="petsitter-animal-type"
-                                class="form-label fw-bold small mb-1"
-                            >
+                            <label for="petsitter-animal-type" class="form-label fw-bold small mb-1">
                                 Tipos de animais *
                             </label>
 
-                            <select
-                                id="petsitter-animal-type"
-                                v-model="animalType"
-                                class="form-select patudo-field rounded-3"
-                                :class="[
+                            <select id="petsitter-animal-type" v-model="animalType" class="form-select patudo-field rounded-3" :class="[
                                     { 'is-invalid': errors.animal_type },
                                     animalType
                                         ? 'text-body'
                                         : 'text-secondary',
-                                ]"
-                                required
-                                aria-required="true"
-                            >
+                                ]" required aria-required="true">
                                 <option value="" disabled>Selecionar</option>
 
-                                <option
-                                    v-for="option in animalOptions"
-                                    :key="option.value"
-                                    :value="option.value"
-                                    class="text-body"
-                                >
+                                <option v-for="option in animalOptions" :key="option.value" :value="option.value" class="text-body">
                                     {{ option.label }}
                                 </option>
                             </select>
@@ -526,51 +363,22 @@ const submit = async () => {
                         </div>
 
                         <div class="col-12 col-md-4">
-                            <label
-                                for="petsitter-price"
-                                class="form-label fw-bold small mb-1"
-                            >
+                            <label for="petsitter-price" class="form-label fw-bold small mb-1">
                                 Preço por dia (€) *
                             </label>
 
-                            <input
-                                id="petsitter-price"
-                                v-model="price"
-                                type="number"
-                                inputmode="decimal"
-                                :min="MIN_PRICE"
-                                :max="MAX_PRICE"
-                                step="0.01"
-                                class="form-control patudo-field rounded-3"
-                                :class="{ 'is-invalid': errors.price }"
-                                :placeholder="`${MIN_PRICE} a ${MAX_PRICE} €`"
-                                required
-                                aria-required="true"
-                            />
+                            <input id="petsitter-price" v-model="price" type="number" inputmode="decimal" :min="MIN_PRICE" :max="MAX_PRICE" step="0.01" class="form-control patudo-field rounded-3" :class="{ 'is-invalid': errors.price }" :placeholder="`${MIN_PRICE} a ${MAX_PRICE} €`" required aria-required="true"/>
 
                             <InputError :message="errors.price?.[0]" />
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label
-                            for="petsitter-about"
-                            class="form-label fw-bold small mb-1"
-                        >
+                        <label for="petsitter-about" class="form-label fw-bold small mb-1">
                             Sobre ti *
                         </label>
 
-                        <textarea
-                            id="petsitter-about"
-                            v-model="about"
-                            rows="4"
-                            maxlength="500"
-                            class="form-control patudo-field patudo-textarea rounded-4 bg-white"
-                            :class="{ 'is-invalid': errors.about }"
-                            placeholder="A tua experiência com animais, qualificações ou rotinas dos teus serviços"
-                            required
-                            aria-required="true"
-                        ></textarea>
+                        <textarea id="petsitter-about" v-model="about" rows="4" maxlength="500" class="form-control patudo-field patudo-textarea rounded-4 bg-white" :class="{ 'is-invalid': errors.about }" placeholder="A tua experiência com animais, qualificações ou rotinas dos teus serviços" required aria-required="true"></textarea>
 
                         <div class="text-end small text-secondary mt-1">
                             {{ about.length }}/500
@@ -585,19 +393,8 @@ const submit = async () => {
                         </span>
 
                         <div class="d-flex align-items-center gap-3">
-                            <label
-                                for="petsitter-document"
-                                class="petsitter-upload d-flex align-items-center justify-content-center flex-shrink-0"
-                            >
-                                <svg
-                                    width="25"
-                                    height="25"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.8"
-                                    stroke-linecap="round"
-                                >
+                            <label for="petsitter-document" class="petsitter-upload d-flex align-items-center justify-content-center flex-shrink-0">
+                                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                                     <path d="M12 5v14M5 12h14" />
                                 </svg>
                             </label>
@@ -615,52 +412,29 @@ const submit = async () => {
                                     JPG, PNG ou PDF, até 10 MB.
                                 </p>
 
-                                <button
-                                    v-if="documentFile"
-                                    type="button"
-                                    class="petsitter-remove mt-1"
-                                    @click="removeDocument"
-                                >
+                                <button v-if="documentFile" type="button" class="petsitter-remove mt-1" @click="removeDocument">
                                     Remover ficheiro
                                 </button>
                             </div>
                         </div>
 
-                        <input
-                            id="petsitter-document"
-                            ref="documentInput"
-                            type="file"
-                            accept="image/png, image/jpeg, application/pdf"
-                            class="d-none"
-                            @change="handleDocumentChange"
-                        />
+                        <input id="petsitter-document" ref="documentInput" type="file" accept="image/png, image/jpeg, application/pdf" class="d-none" @change="handleDocumentChange"/>
 
                         <InputError :message="errors.identity_document?.[0]" />
                     </div>
                 </div>
 
-                <div
-                    class="d-flex flex-wrap justify-content-between align-items-center gap-2 flex-shrink-0 px-4 py-3 border-top border-primary"
-                >
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 flex-shrink-0 px-4 py-3 border-top border-primary">
                     <span class="patudo-note text-secondary">
                         * Campos obrigatórios
                     </span>
 
                     <div class="d-flex align-items-center gap-2">
-                        <button
-                            type="button"
-                            class="btn btn-outline-danger-secondary rounded-pill px-4 fw-semibold"
-                            :disabled="isLoading"
-                            @click="close"
-                        >
+                        <button type="button" class="btn btn-outline-danger-secondary rounded-pill px-4 fw-semibold" :disabled="isLoading" @click="close">
                             Cancelar
                         </button>
 
-                        <button
-                            type="submit"
-                            class="btn btn-primary rounded-pill px-4 fw-semibold"
-                            :disabled="isLoading"
-                        >
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" :disabled="isLoading">
                             {{ isLoading ? 'A submeter...' : 'Submeter' }}
                         </button>
                     </div>

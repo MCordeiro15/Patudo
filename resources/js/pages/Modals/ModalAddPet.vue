@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { ref, onBeforeUnmount, watch } from 'vue';
 import type { Animal, AnimalFormErrors } from '@/types';
@@ -246,38 +245,15 @@ const submit = async () => {
 </script>
 
 <template>
-    <div
-        v-if="show"
-        class="patudo-modal-backdrop position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
-        @click.self="close"
-        @keydown.escape="close"
-    >
-            <div
-                class="patudo-modal modal-content w-100 border border-primary shadow overflow-hidden"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="modal-add-animal-title"
-            >
+    <div v-if="show" class="patudo-modal-backdrop position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3" @click.self="close" @keydown.escape="close">
+            <div class="patudo-modal modal-content w-100 border border-primary shadow overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-add-animal-title">
                 <div class="d-flex justify-content-between align-items-center flex-shrink-0 px-4 py-3 border-bottom border-primary">
                     <h2 id="modal-add-animal-title" class="h5 fw-bold mb-0">
                         {{ animal ? 'Editar animal' : 'Adicionar animal' }}
                     </h2>
 
-                    <button
-                        type="button"
-                        class="btn border-0 p-1 text-body"
-                        aria-label="Fechar"
-                        @click="close"
-                    >
-                        <svg
-                            width="30"
-                            height="30"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                        >
+                    <button type="button" class="btn border-0 p-1 text-body" aria-label="Fechar" @click="close">
+                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                             <path d="M18 6L6 18M6 6l12 12" />
                         </svg>
                     </button>
@@ -285,11 +261,7 @@ const submit = async () => {
 
                 <form class="d-flex flex-column flex-grow-1 min-h-0" @submit.prevent="submit">
                     <div class="flex-grow-1 min-h-0 overflow-y-auto px-4 py-3">
-                        <div
-                            v-if="generalError"
-                            class="alert alert-danger rounded-3 py-2 small mb-3"
-                            role="alert"
-                        >
+                        <div v-if="generalError" class="alert alert-danger rounded-3 py-2 small mb-3" role="alert">
                             {{ generalError }}
                         </div>
 
@@ -299,27 +271,10 @@ const submit = async () => {
                             </span>
 
                             <div class="d-flex align-items-center gap-3">
-                                <label
-                                    for="animal-photo"
-                                    class="animal-photo-upload d-flex align-items-center justify-content-center flex-shrink-0"
-                                >
-                                    <img
-                                        v-if="photoPreview"
-                                        :src="photoPreview"
-                                        alt="Fotografia do animal"
-                                        class="animal-photo-image"
-                                    />
+                                <label for="animal-photo" class="animal-photo-upload d-flex align-items-center justify-content-center flex-shrink-0">
+                                    <img v-if="photoPreview" :src="photoPreview" alt="Fotografia do animal" class="animal-photo-image"/>
 
-                                    <svg
-                                        v-else
-                                        width="25"
-                                        height="25"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="1.8"
-                                        stroke-linecap="round"
-                                    >
+                                    <svg v-else width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                                         <path d="M12 5v14M5 12h14" />
                                     </svg>
                                 </label>
@@ -334,25 +289,13 @@ const submit = async () => {
                                         JPG ou PNG, até 5 MB cada.
                                     </p>
 
-                                    <button
-                                        v-if="photoPreview"
-                                        type="button"
-                                        class="animal-photo-remove mt-1"
-                                        @click="removePhoto"
-                                    >
+                                    <button v-if="photoPreview" type="button" class="animal-photo-remove mt-1" @click="removePhoto">
                                         Remover fotografia
                                     </button>
                                 </div>
                             </div>
 
-                            <input
-                                id="animal-photo"
-                                ref="photoInput"
-                                type="file"
-                                accept="image/png, image/jpeg"
-                                class="d-none"
-                                @change="handlePhotoChange"
-                            />
+                            <input id="animal-photo" ref="photoInput" type="file" accept="image/png, image/jpeg" class="d-none" @change="handlePhotoChange"/>
 
                             <InputError :message="errors.photo?.[0]" />
                         </div>
@@ -367,18 +310,7 @@ const submit = async () => {
                                     Nome do animal *
                                 </label>
 
-                                <input
-                                    id="animal-name"
-                                    :value="name"
-                                    type="text"
-                                    @input="handleNameInput"
-                                    class="form-control patudo-field rounded-3"
-                                    :class="{ 'is-invalid': errors.name }"
-                                    placeholder="Ex.: Max"
-                                    autocomplete="off"
-                                    required
-                                    aria-required="true"
-                                />
+                                <input id="animal-name" :value="name" type="text" @input="handleNameInput" class="form-control patudo-field rounded-3" :class="{ 'is-invalid': errors.name }" placeholder="Ex.: Max" autocomplete="off" required aria-required="true"/>
 
                                 <InputError :message="errors.name?.[0]" />
                             </div>
@@ -388,14 +320,7 @@ const submit = async () => {
                                     Tipo de animal *
                                 </label>
 
-                                <select
-                                    id="animal-species"
-                                    v-model="species"
-                                    class="form-select patudo-field rounded-3"
-                                    :class="[{ 'is-invalid': errors.species }, species ? 'text-body' : 'text-secondary']"
-                                    required
-                                    aria-required="true"
-                                >
+                                <select id="animal-species" v-model="species" class="form-select patudo-field rounded-3" :class="[{ 'is-invalid': errors.species }, species ? 'text-body' : 'text-secondary']" required aria-required="true">
                                     <option value="" disabled>Selecionar</option>
                                     <option value="Cão" class="text-body">Cão</option>
                                     <option value="Gato" class="text-body">Gato</option>
@@ -412,16 +337,7 @@ const submit = async () => {
                                     Raça
                                 </label>
 
-                                <input
-                                    id="animal-breed"
-                                    :value="breed"
-                                    type="text"
-                                    @input="handleBreedInput"
-                                    class="form-control patudo-field rounded-3"
-                                    :class="{ 'is-invalid': errors.breed }"
-                                    placeholder="Ex.: Labrador"
-                                    autocomplete="off"
-                                />
+                                <input id="animal-breed" :value="breed" type="text" @input="handleBreedInput" class="form-control patudo-field rounded-3" :class="{ 'is-invalid': errors.breed }" placeholder="Ex.: Labrador" autocomplete="off"/>
 
                                 <InputError :message="errors.breed?.[0]" />
                             </div>
@@ -431,20 +347,10 @@ const submit = async () => {
                                     Sexo
                                 </label>
 
-                                <select
-                                    id="animal-sex"
-                                    v-model="sex"
-                                    class="form-select patudo-field rounded-3"
-                                    :class="[{ 'is-invalid': errors.sex }, sex ? 'text-body' : 'text-secondary']"
-                                >
+                                <select id="animal-sex" v-model="sex" class="form-select patudo-field rounded-3" :class="[{ 'is-invalid': errors.sex }, sex ? 'text-body' : 'text-secondary']">
                                     <option value="" disabled>Selecionar</option>
 
-                                    <option
-                                        v-for="option in sexOptions"
-                                        :key="option.value"
-                                        :value="option.value"
-                                        class="text-body"
-                                    >
+                                    <option v-for="option in sexOptions" :key="option.value" :value="option.value" class="text-body">
                                         {{ option.label }}
                                     </option>
                                 </select>
@@ -457,17 +363,7 @@ const submit = async () => {
                                     Idade
                                 </label>
 
-                                <input
-                                    id="animal-age"
-                                    v-model="age"
-                                    type="number"
-                                    min="0"
-                                    max="40"
-                                    step="1"
-                                    class="form-control patudo-field rounded-3"
-                                    placeholder="Ex.: 3"
-                                    autocomplete="off"
-                                />
+                                <input id="animal-age" v-model="age" type="number" min="0" max="40" step="1" class="form-control patudo-field rounded-3" placeholder="Ex.: 3" autocomplete="off"/>
                                 <InputError :message="errors.age?.[0]" />
                             </div>
                         </div>
@@ -478,20 +374,10 @@ const submit = async () => {
                                     Porte
                                 </label>
 
-                                <select
-                                    id="animal-size"
-                                    v-model="size"
-                                    class="form-select patudo-field rounded-3"
-                                    :class="[{ 'is-invalid': errors.size }, size ? 'text-body' : 'text-secondary']"
-                                >
+                                <select id="animal-size" v-model="size" class="form-select patudo-field rounded-3" :class="[{ 'is-invalid': errors.size }, size ? 'text-body' : 'text-secondary']">
                                     <option value="" disabled>Selecionar</option>
 
-                                    <option
-                                        v-for="option in sizeOptions"
-                                        :key="option.value"
-                                        :value="option.value"
-                                        class="text-body"
-                                    >
+                                    <option v-for="option in sizeOptions" :key="option.value" :value="option.value" class="text-body">
                                         {{ option.label }}
                                     </option>
                                 </select>
@@ -504,16 +390,7 @@ const submit = async () => {
                                     Peso (kg)
                                 </label>
 
-                                <input
-                                    id="animal-weight"
-                                    v-model="weight"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    class="form-control patudo-field rounded-3"
-                                    :class="{ 'is-invalid': errors.weight }"
-                                    placeholder="Ex.: 9"
-                                />
+                                <input id="animal-weight" v-model="weight" type="number" step="0.01" min="0" class="form-control patudo-field rounded-3" :class="{ 'is-invalid': errors.weight }" placeholder="Ex.: 9"/>
 
                                 <InputError :message="errors.weight?.[0]" />
                             </div>
@@ -523,20 +400,10 @@ const submit = async () => {
                                     Agressividade
                                 </label>
 
-                                <select
-                                    id="animal-aggression"
-                                    v-model="aggression"
-                                    class="form-select patudo-field rounded-3"
-                                    :class="[{ 'is-invalid': errors.aggression }, aggression ? 'text-body' : 'text-secondary']"
-                                >
+                                <select id="animal-aggression" v-model="aggression" class="form-select patudo-field rounded-3" :class="[{ 'is-invalid': errors.aggression }, aggression ? 'text-body' : 'text-secondary']">
                                     <option value="" disabled>Selecionar</option>
 
-                                    <option
-                                        v-for="option in aggressionOptions"
-                                        :key="option.value"
-                                        :value="option.value"
-                                        class="text-body"
-                                    >
+                                    <option v-for="option in aggressionOptions" :key="option.value" :value="option.value" class="text-body">
                                         {{ option.label }}
                                     </option>
                                 </select>
@@ -550,14 +417,7 @@ const submit = async () => {
                                 Sobre o animal/Cuidados a ter
                             </label>
 
-                            <textarea
-                                id="animal-special-needs"
-                                v-model="specialNeeds"
-                                rows="7"
-                                maxlength="300"
-                                class="form-control patudo-field patudo-textarea rounded-4 bg-white"
-                                placeholder="Personalidade, hábitos, gostos e preferências, necessidades especiais, medicação ou cuidados específicos..."
-                            ></textarea>
+                            <textarea id="animal-special-needs" v-model="specialNeeds" rows="7" maxlength="300" class="form-control patudo-field patudo-textarea rounded-4 bg-white" placeholder="Personalidade, hábitos, gostos e preferências, necessidades especiais, medicação ou cuidados específicos..."></textarea>
 
                             <div class="text-end small text-secondary mt-1">
                                 {{ specialNeeds.length }}/300
@@ -573,20 +433,11 @@ const submit = async () => {
                         </span>
 
                         <div class="d-flex align-items-center gap-2">
-                            <button
-                                type="button"
-                                class="btn btn-outline-danger-secondary rounded-pill flex-fill"
-                                :disabled="isLoading"
-                                @click="close"
-                            >
+                            <button type="button" class="btn btn-outline-danger-secondary rounded-pill flex-fill" :disabled="isLoading" @click="close">
                                 Cancelar
                             </button>
 
-                            <button
-                                type="submit"
-                                class="btn btn-primary rounded-pill px-4 fw-semibold"
-                                :disabled="isLoading"
-                            >
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" :disabled="isLoading">
                                 {{ isLoading ? 'A guardar...' : animal ? 'Guardar alterações' : 'Guardar animal' }}
                             </button>
                         </div>

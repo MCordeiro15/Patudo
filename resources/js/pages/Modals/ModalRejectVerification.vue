@@ -1,5 +1,3 @@
-<!-- Modal de recusa de verificação de um cuidador (admin). -->
-<!-- Modal to reject a caregiver verification (admin). -->
 <script setup lang="ts">
 import { X } from '@lucide/vue';
 import { ref, watch } from 'vue';
@@ -22,7 +20,6 @@ const props = withDefaults(
     },
 );
 
-// Motivos e mensagem ainda não são guardados no servidor: o pai decide o que fazer com eles.
 const emit = defineEmits<{
     (e: 'close'): void;
     (e: 'confirm', payload: { reasons: string[]; message: string }): void;
@@ -89,13 +86,7 @@ const confirm = () => {
             <p v-if="submitted && reasons.length === 0" class="field-error">Seleciona pelo menos um motivo.</p>
 
             <label class="msg-label" for="reject-message">Mensagem para o cuidador (opcional)</label>
-            <textarea
-                id="reject-message"
-                v-model="message"
-                class="msg-input"
-                rows="3"
-                placeholder="Explica o que deve corrigir..."
-            ></textarea>
+            <textarea id="reject-message" v-model="message" class="msg-input" rows="3" placeholder="Explica o que deve corrigir..."></textarea>
             <p class="hint">O cuidador recebe esta mensagem e pode voltar a enviar documentos.</p>
 
             <p v-if="error" class="field-error">{{ error }}</p>
