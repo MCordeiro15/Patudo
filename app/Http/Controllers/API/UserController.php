@@ -77,6 +77,13 @@ class UserController extends Controller
     {
         Gate::authorize('update', $user);
 
+        // Limpar o phone para apenas 9 dígitos numéricos ANTES de validar, para o unique comparar
+        // o número que vai ser guardado ("923 456 789" → "923456789"); sem dígitos fica null
+        if ($request->filled('phone')) {
+            $digits = substr(preg_replace('/\D/', '', (string) $request->input('phone')), 0, 9);
+            $request->merge(['phone' => $digits === '' ? null : $digits]);
+        }
+
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'email' => 'sometimes|email|unique:users,email,'.$user->id,
@@ -87,11 +94,6 @@ class UserController extends Controller
         ], [
             'phone.unique' => 'Este número de telefone já está em utilização.',
         ]);
-
-        // Limpar o phone para apenas 9 dígitos numéricos
-        if (! empty($data['phone'])) {
-            $data['phone'] = substr(preg_replace('/\D/', '', $data['phone']), 0, 9);
-        }
 
         // Foto: guardar como base64 na base de dados
         if ($request->hasFile('avatar')) {
