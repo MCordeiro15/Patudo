@@ -338,6 +338,16 @@ class ExportedDataSeeder extends Seeder
       'created_at' => '2026-12-03 11:55:33',
       'updated_at' => '2026-12-03 11:55:33',
     ),
+    3 => 
+    array (
+      'id' => 4,
+      'booking_id' => 8,
+      'old_status' => 'pending',
+      'new_status' => 'cancelled',
+      'changed_by' => 15,
+      'created_at' => '2026-12-05 16:03:35',
+      'updated_at' => '2026-12-05 16:03:35',
+    ),
   ),
 );
         foreach (['user_notes', 'support_tickets', 'post_favourites', 'favourites', 'petsitter_availabilities'] as $table) {
@@ -673,7 +683,7 @@ class ExportedDataSeeder extends Seeder
     'is_admin' => 0,
     'account_status' => 'active',
     'created_at' => '2026-11-27 10:23:42',
-    'updated_at' => '2026-11-27 10:23:42',
+    'updated_at' => '2026-12-05 15:56:10',
     'two_factor_confirmed_at' => NULL,
     'is_petsitter' => 0,
     'location' => NULL,
@@ -682,7 +692,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
-    'last_login_at' => NULL,
+    'last_login_at' => '2026-12-05 15:56:10',
   ),
   15 => 
   array (
@@ -1444,10 +1454,10 @@ class ExportedDataSeeder extends Seeder
     'petsitter_id' => 1,
     'start_date' => '2026-11-30',
     'end_date' => '2026-12-01',
-    'status' => 'pending',
+    'status' => 'cancelled',
     'total_price' => 20,
     'created_at' => '2026-11-27 10:23:42',
-    'updated_at' => '2026-11-27 10:23:42',
+    'updated_at' => '2026-12-05 16:03:35',
     'service_id' => 2,
     'message' => 'ok',
     'zone' => 'pdl',
@@ -1964,7 +1974,7 @@ class ExportedDataSeeder extends Seeder
             }
         }
 
-        // Export Notifications (27 notifications)
+        // Export Notifications (28 notifications)
         if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
             $notificationColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('notifications'));
             $notifications = array (
@@ -2290,6 +2300,18 @@ class ExportedDataSeeder extends Seeder
     'created_at' => '2026-12-03 11:55:33',
     'updated_at' => '2026-12-03 11:55:33',
     'booking_id' => 20,
+    'support_ticket_id' => NULL,
+  ),
+  27 => 
+  array (
+    'id' => 28,
+    'user_id' => 1,
+    'type' => 'booking',
+    'message' => 'A reserva foi cancelada.',
+    'read_at' => NULL,
+    'created_at' => '2026-12-05 16:03:35',
+    'updated_at' => '2026-12-05 16:03:35',
+    'booking_id' => 8,
     'support_ticket_id' => NULL,
   ),
 );
