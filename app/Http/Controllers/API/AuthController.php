@@ -26,8 +26,10 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'email' => 'required|email|unique:users,email',
-            'phone' => 'nullable|string|max:9',
+            'phone' => 'nullable|string|max:9|unique:users,phone',
             'password' => 'required|min:8|confirmed',
+        ], [
+            'phone.unique' => 'Este número de telefone já está em utilização.',
         ]);
 
         $user = User::create([
