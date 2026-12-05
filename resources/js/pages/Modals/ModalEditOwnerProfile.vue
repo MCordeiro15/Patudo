@@ -281,7 +281,7 @@ const handleDeleteAccount = () => {
 
                     <button
                         type="button"
-                        class="btn btn-outline-primary patudo-profile-action-button"
+                        class="btn btn-outline-danger-secondary patudo-profile-action-button"
                         @click="handleClose"
                     >
                         Cancelar
@@ -304,17 +304,6 @@ const handleDeleteAccount = () => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .patudo-edit-profile-card {
     position: relative;
     width: 100%;

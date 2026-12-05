@@ -9,7 +9,7 @@ import type { Animal } from '@/types';
 import { useAuth } from '@/composables/useAuth';
 import AnimalCard from '@/components/AnimalCard.vue';
 import ModalAddPet from '@/pages/Modals/ModalAddPet.vue';
-import ModalDeleteAnimal from '@/pages/Modals/ModalDeleteAnimal.vue';
+import ModalConfirmDelete from '@/pages/Modals/ModalConfirmDelete.vue';
 import ModalEditOwnerProfile from '@/pages/Modals/ModalEditOwnerProfile.vue';
 import ModalFormPetsitter from '@/pages/Modals/ModalFormPetsitter.vue';
 
@@ -484,9 +484,10 @@ onMounted(() => {
             @saved="handleAnimalSaved"
         />
 
-        <ModalDeleteAnimal
+        <ModalConfirmDelete
             :show="showDeleteModal"
-            :animal-name="deletingAnimal?.name ?? ''"
+            title="Remover Animal"
+            :item-name="deletingAnimal?.name"
             :deleting="deletingAnimalLoading"
             @close="showDeleteModal = false; deletingAnimal = null"
             @confirmed="confirmDeleteAnimal"

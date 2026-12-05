@@ -638,7 +638,7 @@ const submit = async () => {
                     <div class="patudo-modal-actions">
                         <button
                             type="button"
-                            class="btn btn-outline-primary"
+                            class="btn btn-outline-danger-secondary"
                             :disabled="isLoading"
                             @click="close"
                         >
@@ -658,17 +658,6 @@ const submit = async () => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .patudo-modal-card {
     position: relative;
     width: 100%;

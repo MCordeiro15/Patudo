@@ -101,7 +101,7 @@ const confirm = () => {
             <p v-if="error" class="field-error">{{ error }}</p>
 
             <div class="actions">
-                <button type="button" class="btn btn-outline-primary" :disabled="processing" @click="close">Cancelar</button>
+                <button type="button" class="btn btn-outline-danger-secondary" :disabled="processing" @click="close">Cancelar</button>
                 <button type="button" class="btn btn-outline-danger" :disabled="processing" @click="confirm">
                     {{ processing ? 'A recusar...' : 'Recusar verificação' }}
                 </button>
@@ -111,17 +111,6 @@ const confirm = () => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .reject-modal {
     background-color: #fffaf3;
     border: 1.5px solid #f3b78a;

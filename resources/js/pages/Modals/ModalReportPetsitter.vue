@@ -119,7 +119,7 @@ const handleSubmit = () => {
                     <div class="patudo-modal-actions">
                         <button
                             type="button"
-                            class="btn btn-outline-primary"
+                            class="btn btn-outline-danger-secondary"
                             @click="handleClose"
                         >
                             Cancelar
@@ -138,17 +138,6 @@ const handleSubmit = () => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .patudo-modal-card {
     position: relative;
     width: 100%;
@@ -274,42 +263,5 @@ const handleSubmit = () => {
     align-items: center;
     gap: 0.65rem;
     margin-top: 1.25rem;
-}
-
-.btn-patudo-outline {
-    background-color: #ffffff;
-    color: var(--patudo-terracota);
-    border: 1px solid var(--patudo-terracota);
-    border-radius: 12px;
-    padding: 0.55rem 1.75rem;
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.btn-patudo-outline:hover {
-    background-color: #fdf2ea;
-}
-
-.btn-patudo-solid {
-    background-color: #c4450c;
-    color: #ffffff;
-    border: 1px solid #c4450c;
-    border-radius: 12px;
-    padding: 0.55rem 1.35rem;
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.btn-patudo-solid:hover:not(:disabled) {
-    background-color: var(--patudo-laranjaVivo);
-}
-
-.btn-patudo-solid:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }
 </style>

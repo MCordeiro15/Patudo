@@ -229,7 +229,7 @@ const submit = async () => {
                         </div>
 
                         <div class="modal-footer border-0 pb-3 pb-md-4 pt-2 justify-content-end gap-2">
-                            <button type="button" class="btn btn-outline-primary" @click="close">
+                            <button type="button" class="btn btn-outline-danger-secondary" @click="close">
                                 Cancelar
                             </button>
                             <button type="submit" class="btn btn-primary" :disabled="isLoading">
@@ -244,17 +244,6 @@ const submit = async () => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .patudo-new-post-dialog { max-width: 480px; }
 
 .patudo-new-post-content {

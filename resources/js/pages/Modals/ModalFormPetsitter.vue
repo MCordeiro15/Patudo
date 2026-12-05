@@ -649,7 +649,7 @@ const submit = async () => {
                     <div class="d-flex align-items-center gap-2">
                         <button
                             type="button"
-                            class="btn btn-outline-primary rounded-pill px-4 fw-semibold"
+                            class="btn btn-outline-danger-secondary rounded-pill px-4 fw-semibold"
                             :disabled="isLoading"
                             @click="close"
                         >
@@ -671,11 +671,6 @@ const submit = async () => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    background-color: rgba(0, 0, 0, 0.45);
-    z-index: 10000000;
-}
-
 .patudo-modal {
     max-width: 640px;
     max-height: 92vh;

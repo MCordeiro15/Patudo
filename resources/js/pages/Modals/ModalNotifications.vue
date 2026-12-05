@@ -348,20 +348,20 @@ const timeAgo = (dateString: string) => {
                                 <a
                                     v-if="selectedNotification.booking_url"
                                     :href="selectedNotification.booking_url"
-                                    class="btn-patudo-solid-pill text-decoration-none"
+                                    class="btn btn-primary text-decoration-none"
                                 >
                                     Ver reserva
                                 </a>
                                 <a
                                     v-if="selectedNotification.support_ticket_url"
                                     :href="selectedNotification.support_ticket_url"
-                                    class="btn-patudo-solid-pill text-decoration-none"
+                                    class="btn btn-primary text-decoration-none"
                                 >
                                     Ver conversa
                                 </a>
                                 <button
                                     type="button"
-                                    class="btn-patudo-solid-pill"
+                                    class="btn btn-primary"
                                     :disabled="isLoading"
                                     @click="handleToggleRead(selectedNotification)"
                                 >
@@ -375,7 +375,7 @@ const timeAgo = (dateString: string) => {
                                 </button>
                                 <button
                                     type="button"
-                                    class="btn-patudo-danger-pill"
+                                    class="btn btn-outline-danger"
                                     :disabled="isLoading"
                                     @click="handleDelete(selectedNotification.id)"
                                 >
@@ -404,17 +404,6 @@ const timeAgo = (dateString: string) => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .patudo-modal-card {
     position: relative;
     width: 100%;
@@ -823,47 +812,5 @@ const timeAgo = (dateString: string) => {
     font-size: 0.72rem;
     color: #6e5239;
     font-weight: 600;
-}
-
-.btn-patudo-solid-pill {
-    background-color: #c4450c;
-    color: #ffffff;
-    border: 1.3px solid #c4450c;
-    border-radius: 9999px;
-    padding: 0.38rem 1.6rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.btn-patudo-solid-pill:hover:not(:disabled) {
-    background-color: #a83908;
-}
-
-.btn-patudo-solid-pill:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.btn-patudo-danger-pill {
-    background-color: #ffffff;
-    color: #dc2626;
-    border: 1.3px solid #dc2626;
-    border-radius: 9999px;
-    padding: 0.38rem 1.6rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.btn-patudo-danger-pill:hover:not(:disabled) {
-    background-color: #fef2f2;
-}
-
-.btn-patudo-danger-pill:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }
 </style>

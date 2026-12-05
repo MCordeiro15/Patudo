@@ -293,7 +293,7 @@ onMounted(() => {
             <div v-if="booking?.status === 'pending'" class="patudo-modal-footer">
                 <button
                     type="button"
-                    class="btn-patudo-reject"
+                    class="btn btn-outline-danger flex-fill d-inline-flex align-items-center justify-content-center gap-2"
                     :disabled="submitting"
                     @click="updateStatus('rejected')"
                 >
@@ -302,7 +302,7 @@ onMounted(() => {
                 </button>
                 <button
                     type="button"
-                    class="btn-patudo-accept"
+                    class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2"
                     :disabled="submitting"
                     @click="updateStatus('approved')"
                 >
@@ -316,7 +316,7 @@ onMounted(() => {
                 </span>
                 <button
                     type="button"
-                    class="btn-patudo-outline-pill"
+                    class="btn btn-outline-primary"
                     @click="handleClose"
                 >
                     Fechar
@@ -327,17 +327,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .patudo-modal-card {
     position: relative;
     width: 100%;
@@ -609,77 +598,6 @@ onMounted(() => {
     font-size: 0.72rem;
     color: #6e5239;
     font-weight: 600;
-}
-
-.btn-patudo-accept {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    background-color: #c4450c;
-    color: #ffffff;
-    border: none;
-    border-radius: 9999px;
-    padding: 0.6rem 1rem;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
-.btn-patudo-accept:hover:not(:disabled) {
-    background-color: #9a3609;
-}
-
-.btn-patudo-accept:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.btn-patudo-reject {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    background-color: #ffffff;
-    color: #c4450c;
-    border: 1.3px solid #c4450c;
-    border-radius: 9999px;
-    padding: 0.6rem 1rem;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
-.btn-patudo-reject:hover:not(:disabled) {
-    background-color: #fffaf3;
-}
-
-.btn-patudo-reject:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.btn-patudo-outline-pill {
-    background-color: #ffffff;
-    color: #c4450c;
-    border: 1.3px solid #c4450c;
-    border-radius: 9999px;
-    padding: 0.38rem 1.15rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
-.btn-patudo-outline-pill:hover {
-    background-color: #fffaf3;
 }
 
 .text-primary {

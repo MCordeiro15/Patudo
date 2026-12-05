@@ -187,10 +187,10 @@ const submit = async () => {
                             </div>
 
                             <div class="modal-footer border-0 pb-3 pb-md-4 pt-2 justify-content-end gap-2">
-                                <button type="button" class="btn btn-outline-primary patudo-action-button" @click="close">
+                                <button type="button" class="btn btn-outline-danger-secondary" @click="close">
                                     Cancelar
                                 </button>
-                                <button type="submit" class="btn btn-primary patudo-action-button" :disabled="isLoading">
+                                <button type="submit" class="btn btn-primary" :disabled="isLoading">
                                     {{ isLoading ? 'A publicar...' : 'Publicar' }}
                                 </button>
                             </div>
@@ -202,17 +202,6 @@ const submit = async () => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
-}
-
 .patudo-new-post-dialog { max-width: 480px; }
 
 .patudo-new-post-content {
@@ -277,8 +266,6 @@ const submit = async () => {
 .patudo-post-input:focus,
 .patudo-post-textarea:focus { border-color: var(--patudo-terracota); box-shadow: 0 0 0 0.2rem rgb(194 65 12 / 15%); }
 .patudo-counter { margin-top: 0.1rem; text-align: right; font-size: 0.75rem; font-weight: 700; color: #000000; }
-.patudo-action-button { width: 100px; height: 34px; border-radius: 13px; padding: 0 0.5rem; font-size: 0.88rem; font-weight: 600; line-height: 1; }
-.btn-outline-primary.patudo-action-button { background-color: var(--bs-white); }
 
 @media (max-width: 576px) {
     .patudo-new-post-dialog { max-width: calc(100% - 1rem); }

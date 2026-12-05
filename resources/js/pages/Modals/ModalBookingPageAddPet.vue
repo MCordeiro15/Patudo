@@ -144,140 +144,86 @@ onBeforeUnmount(clearPreview);
 </script>
 
 <template>
-    <div v-if="show" class="reservation-add-pet-backdrop" @click.self="close" @keydown.escape="close">
-        <section
-            class="reservation-add-pet-card"
+    <div
+        v-if="show"
+        class="patudo-modal-backdrop"
+        @click.self="close"
+        @keydown.escape="close"
+    >
+        <div
+            class="patudo-modal-card patudo-add-pet-card"
             role="dialog"
             aria-modal="true"
             aria-labelledby="reservation-add-pet-title"
         >
-            <h2 id="reservation-add-pet-title" class="modal-heading">Adicionar animal</h2>
+            <button
+                type="button"
+                class="patudo-close-btn"
+                aria-label="Fechar"
+                @click="close"
+            >
+                <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                >
+                    <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+            </button>
 
-            <form @submit.prevent="submit" novalidate class="panel-box">
-                <div v-if="generalError" class="alert alert-danger py-1 small mb-2" role="alert">
+            <div class="mb-2">
+                <h2 id="reservation-add-pet-title" class="patudo-modal-title">
+                    Adicionar animal
+                </h2>
+            </div>
+
+            <form @submit.prevent="submit" novalidate>
+                <div
+                    v-if="generalError"
+                    class="alert alert-danger rounded-3 py-2 small mb-3"
+                    role="alert"
+                >
                     {{ generalError }}
                 </div>
 
-                <div class="photo-row mb-2">
-                    <label for="reservation-pet-photo" class="photo-circle" title="Escolher fotografia">
-                        <div class="col-12">
-                            <div class="patudo-photo-box">
-                                <img
-                                    v-if="pet?.photos?.[0]"
-                                    :src="pet.photos[0]"
-                                    :alt="`Foto de ${pet?.name || 'animal'}`"
-                                    class="patudo-pet-photo"
-                                />
-                                <svg
-                                    v-else
-                                    viewBox="0 0 100 100"
-                                    class="patudo-dog-placeholder"
-                                    aria-hidden="true"
-                                >
-                                    <circle
-                                        cx="50"
-                                        cy="50"
-                                        r="46"
-                                        fill="#fbe2c4"
-                                        stroke="#231810"
-                                        stroke-width="1.2"
-                                    />
-                                    <path
-                                        d="M30 22 C20 22, 18 42, 26 48 C30 42, 34 32, 34 25 Z"
-                                        fill="#d9934c"
-                                        stroke="#231810"
-                                        stroke-width="1.5"
-                                    />
-                                    <path
-                                        d="M70 22 C80 22, 82 42, 74 48 C70 42, 66 32, 66 25 Z"
-                                        fill="#d9934c"
-                                        stroke="#231810"
-                                        stroke-width="1.5"
-                                    />
-                                    <path
-                                        d="M72 78 C84 74, 88 58, 82 52 C78 58, 76 66, 70 70 Z"
-                                        fill="#e5a967"
-                                        stroke="#231810"
-                                        stroke-width="1.5"
-                                    />
-                                    <path
-                                        d="M32 54 C28 68, 28 84, 34 90 L66 90 C72 84, 72 68, 68 54 Z"
-                                        fill="#e5a967"
-                                        stroke="#231810"
-                                        stroke-width="1.5"
-                                    />
-                                    <path
-                                        d="M41 58 C39 70, 41 84, 44 90 L56 90 C59 84, 61 70, 59 58 Z"
-                                        fill="#f7dec2"
-                                    />
-                                    <path
-                                        d="M36 66 L36 90 M43 72 L43 90 M64 66 L64 90 M57 72 L57 90"
-                                        stroke="#231810"
-                                        stroke-width="1.5"
-                                        stroke-linecap="round"
-                                    />
-                                    <path
-                                        d="M36 52 Q50 58 64 52"
-                                        fill="none"
-                                        stroke="#1d70b8"
-                                        stroke-width="4"
-                                        stroke-linecap="round"
-                                    />
-                                    <circle
-                                        cx="50"
-                                        cy="56"
-                                        r="2.5"
-                                        fill="#d1d5db"
-                                        stroke="#231810"
-                                        stroke-width="1"
-                                    />
-                                    <path
-                                        d="M32 32 C32 18, 68 18, 68 32 C68 46, 60 52, 50 52 C40 52, 32 46, 32 32 Z"
-                                        fill="#e5a967"
-                                        stroke="#231810"
-                                        stroke-width="1.5"
-                                    />
-                                    <ellipse
-                                        cx="50"
-                                        cy="42"
-                                        rx="10"
-                                        ry="7.5"
-                                        fill="#f7dec2"
-                                    />
-                                    <path
-                                        d="M39 32 Q42 29 45 32"
-                                        fill="none"
-                                        stroke="#231810"
-                                        stroke-width="1.6"
-                                        stroke-linecap="round"
-                                    />
-                                    <path
-                                        d="M55 32 Q58 29 61 32"
-                                        fill="none"
-                                        stroke="#231810"
-                                        stroke-width="1.6"
-                                        stroke-linecap="round"
-                                    />
-                                    <ellipse
-                                        cx="50"
-                                        cy="39"
-                                        rx="3.5"
-                                        ry="2.5"
-                                        fill="#231810"
-                                    />
-                                    <path
-                                        d="M47 45 C47 50, 53 50, 53 45 Z"
-                                        fill="#ef4444"
-                                        stroke="#231810"
-                                        stroke-width="1"
-                                    />
-                                </svg>
-                            </div>
-                        </div>
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <label
+                        for="reservation-pet-photo"
+                        class="patudo-pet-photo-circle flex-shrink-0"
+                        title="Escolher fotografia"
+                    >
+                        <img
+                            v-if="photoPreview"
+                            :src="photoPreview"
+                            alt="Fotografia do animal"
+                            class="patudo-pet-photo-img"
+                        />
+                        <svg
+                            v-else
+                            width="34"
+                            height="34"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                            <circle cx="8.5" cy="8.5" r="1.5" />
+                            <path d="M21 15l-5-5L5 21" />
+                        </svg>
                     </label>
 
-                    <label for="reservation-pet-photo" class="add-photo-btn">
-                        Adicionar foto <span class="fw-normal">(opcional)</span>
+                    <label
+                        for="reservation-pet-photo"
+                        class="btn-patudo-avatar-pill"
+                    >
+                        Alterar foto
                     </label>
 
                     <input
@@ -289,15 +235,17 @@ onBeforeUnmount(clearPreview);
                         @change="handlePhotoChange"
                     />
                 </div>
-                <InputError :message="errors.photo?.[0]" />
+                <InputError :message="errors.photo?.[0]" class="mb-3" />
 
-                <div class="mb-2">
-                    <label for="reservation-pet-name" class="field-label">Nome *</label>
+                <div class="mb-3">
+                    <label for="reservation-pet-name" class="patudo-field-label">
+                        Nome *
+                    </label>
                     <input
                         id="reservation-pet-name"
                         :value="name"
                         @input="handleNameInput"
-                        class="pet-control"
+                        class="patudo-bordered-input"
                         :class="{ 'is-invalid': errors.name }"
                         maxlength="255"
                         required
@@ -305,39 +253,37 @@ onBeforeUnmount(clearPreview);
                     <InputError :message="errors.name?.[0]" />
                 </div>
 
-                <fieldset class="mb-2">
-                    <legend class="field-label">Espécie *</legend>
-                    <div class="row g-2">
-                        <div class="col-6">
-                            <label
-                                class="species-option"
-                                :class="{ 'species-option--selected': species === 'Cão' }"
-                            >
-                                <span>Cão</span>
-                                <input v-model="species" type="radio" value="Cão" required />
-                            </label>
-                        </div>
-                        <div class="col-6">
-                            <label
-                                class="species-option"
-                                :class="{ 'species-option--selected': species === 'Gato' }"
-                            >
-                                <span>Gato</span>
-                                <input v-model="species" type="radio" value="Gato" required />
-                            </label>
-                        </div>
+                <fieldset class="mb-3">
+                    <legend class="patudo-field-label">Espécie *</legend>
+                    <div class="d-flex gap-2">
+                        <label
+                            class="patudo-species-option flex-fill"
+                            :class="{ 'patudo-species-option--selected': species === 'Cão' }"
+                        >
+                            <span>Cão</span>
+                            <input v-model="species" type="radio" value="Cão" required />
+                        </label>
+                        <label
+                            class="patudo-species-option flex-fill"
+                            :class="{ 'patudo-species-option--selected': species === 'Gato' }"
+                        >
+                            <span>Gato</span>
+                            <input v-model="species" type="radio" value="Gato" required />
+                        </label>
                     </div>
                     <InputError :message="errors.species?.[0]" />
                 </fieldset>
 
-                <div class="row g-2 mb-2">
+                <div class="row g-2 mb-3">
                     <div class="col-7">
-                        <label for="reservation-pet-breed" class="field-label">Raça</label>
+                        <label for="reservation-pet-breed" class="patudo-field-label">
+                            Raça
+                        </label>
                         <input
                             id="reservation-pet-breed"
                             :value="breed"
                             @input="handleBreedInput"
-                            class="pet-control"
+                            class="patudo-bordered-input"
                             :class="{ 'is-invalid': errors.breed }"
                             maxlength="255"
                             required
@@ -345,14 +291,16 @@ onBeforeUnmount(clearPreview);
                         <InputError :message="errors.breed?.[0]" />
                     </div>
                     <div class="col-5">
-                        <label for="reservation-pet-age" class="field-label">Idade (anos)</label>
+                        <label for="reservation-pet-age" class="patudo-field-label">
+                            Idade (anos)
+                        </label>
                         <input
                             id="reservation-pet-age"
                             v-model="age"
                             type="number"
                             min="0"
                             max="99"
-                            class="pet-control"
+                            class="patudo-bordered-input"
                             :class="{ 'is-invalid': errors.age }"
                             required
                         />
@@ -360,26 +308,27 @@ onBeforeUnmount(clearPreview);
                     </div>
                 </div>
 
-                <div class="mb-3">
-                    <label for="reservation-pet-notes" class="field-label">
-                        Notas para o cuidador <span class="fw-normal">(opcional)</span>
+                <div class="mb-2">
+                    <label for="reservation-pet-notes" class="patudo-field-label">
+                        Notas para o cuidador
+                        <span class="fw-normal">(opcional)</span>
                     </label>
                     <textarea
                         id="reservation-pet-notes"
                         v-model="notes"
                         rows="2"
                         maxlength="1000"
-                        class="pet-control pet-textarea"
+                        class="patudo-bordered-textarea"
                         :class="{ 'is-invalid': errors.special_needs }"
                         placeholder="Alergias, medicação, hábitos..."
-                    />
+                    ></textarea>
                     <InputError :message="errors.special_needs?.[0]" />
                 </div>
 
-                <footer class="d-flex justify-content-end gap-2">
+                <div class="patudo-add-pet-actions pt-2">
                     <button
                         type="button"
-                        class="btn btn-outline-primary"
+                        class="btn btn-outline-danger-secondary"
                         :disabled="submitting"
                         @click="close"
                     >
@@ -388,136 +337,172 @@ onBeforeUnmount(clearPreview);
                     <button
                         type="submit"
                         class="btn btn-primary"
+                        :disabled="submitting"
                     >
                         {{ submitting ? 'A guardar...' : 'Guardar animal' }}
                     </button>
-                </footer>
+                </div>
             </form>
-        </section>
+        </div>
     </div>
 </template>
 
 <style scoped>
-.reservation-add-pet-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10000000;
-    display: grid;
-    place-items: center;
-    padding: 0.75rem;
-    background: rgba(0, 0, 0, 0.45);
-}
-
-.reservation-add-pet-card {
-    width: min(100%, 380px);
-    padding: 1.1rem 1rem;
-    background: #fffaf3;
-    border-radius: 22px;
-    box-shadow: 0 1rem 2.25rem rgba(0, 0, 0, 0.22);
-    color: #231209;
-}
-
-.modal-heading {
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: #231209;
-    margin-bottom: 0.7rem;
-}
-
-.panel-box {
-    background: #fed7aa;
-    border: 1.5px solid #c2410c;
+.patudo-add-pet-card {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    background-color: #fff8f1;
+    border: 1.5px solid #c4450c;
     border-radius: 18px;
-    padding: 0.9rem;
+    padding: 1.75rem 2rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+    font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
-.photo-row {
+.patudo-close-btn {
+    position: absolute;
+    top: 1.35rem;
+    right: 1.35rem;
+    background: transparent;
+    border: none;
+    color: #231810;
+    cursor: pointer;
+    padding: 4px;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    justify-content: center;
+    transition: opacity 0.15s ease;
 }
 
-.photo-circle {
-    width: 56px;
-    height: 56px;
-    flex-shrink: 0;
+.patudo-close-btn:hover {
+    opacity: 0.65;
+}
+
+.patudo-modal-title {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #231810;
+    margin: 0;
+}
+
+.patudo-pet-photo-circle {
+    width: 96px;
+    height: 96px;
     border-radius: 50%;
+    border: 1px solid #3d3229;
+    background-color: #ffffff;
     overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8a7a6a;
     cursor: pointer;
-    display: grid;
-    place-items: center;
-    background: #f5d0a9;
 }
 
-.photo-circle img,
-.dog-illustration {
+.patudo-pet-photo-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.add-photo-btn {
-    background: #ffffff;
-    color: var(--patudo-castanhoDark);
-    border: 1.5px solid #c2410c;
-    border-radius: 9px;
-    padding: 0.35rem 1rem;
-    font-size: 0.85rem;
-    font-weight: 400;
+.btn-patudo-avatar-pill {
+    background-color: #ffd8a8;
+    color: #231810;
+    border: none;
+    border-radius: 9999px;
+    padding: 0.35rem 1.25rem;
+    font-size: 0.82rem;
+    font-weight: 600;
     cursor: pointer;
+    transition: background-color 0.15s ease;
 }
 
-.field-label {
+.btn-patudo-avatar-pill:hover {
+    background-color: #ffc987;
+}
+
+.patudo-field-label {
     display: block;
     font-size: 0.84rem;
     font-weight: 700;
-    color: #231209;
-    margin-bottom: 0.25rem;
+    color: #231810;
+    margin-bottom: 0.35rem;
 }
 
-.pet-control {
+.patudo-bordered-input {
     width: 100%;
-    background: #ffffff;
-    border: 1.5px solid #c2410c;
-    border-radius: 9px;
-    padding: 0.38rem 0.65rem;
-    font-size: 0.88rem;
-    color: #231209;
-}
-
-.pet-control:focus {
+    background-color: #ffffff;
+    border: 1px solid #d98a6c;
+    border-radius: 9999px;
+    padding: 0 1rem;
+    height: 2.5rem;
+    font-size: 0.86rem;
+    color: #231810;
     outline: none;
-    box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.22);
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
-.pet-textarea {
-    resize: vertical;
-    min-height: 58px;
+.patudo-bordered-input:focus {
+    border-color: #c4450c;
+    box-shadow: 0 0 0 2px rgba(196, 69, 12, 0.18);
 }
 
-.species-option {
+.patudo-bordered-textarea {
+    width: 100%;
+    background-color: #ffffff;
+    border: 1px solid #d98a6c;
+    border-radius: 10px;
+    padding: 0.65rem 0.9rem;
+    font-size: 0.86rem;
+    color: #231810;
+    resize: none;
+    outline: none;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.patudo-bordered-textarea:focus {
+    border-color: #c4450c;
+    box-shadow: 0 0 0 2px rgba(196, 69, 12, 0.18);
+}
+
+.patudo-species-option {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    width: 100%;
-    background: #ffffff;
-    border: 1.5px solid #c2410c;
-    border-radius: 9px;
-    padding: 0.4rem 0.7rem;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: #231209;
+    background-color: #ffffff;
+    border: 1px solid #d98a6c;
+    border-radius: 9999px;
+    padding: 0.55rem 1rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #231810;
     cursor: pointer;
+    transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease;
 }
 
-.species-option--selected {
-    background: #e5e5e5;
-}
-
-.species-option input[type='radio'] {
-    accent-color: #18181b;
+.patudo-species-option input[type='radio'] {
+    accent-color: #c4450c;
     width: 15px;
     height: 15px;
     margin: 0;
+}
+
+.patudo-species-option--selected {
+    border-color: #c4450c;
+    background-color: #fff3ea;
+}
+
+.patudo-add-pet-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
 }
 </style>

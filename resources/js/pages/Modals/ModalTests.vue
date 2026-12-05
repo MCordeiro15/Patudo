@@ -7,8 +7,7 @@ import { Head, router } from '@inertiajs/vue3';
 import AcceptPaymentRequest from '@/pages/Modals/AcceptPaymentRequest.vue';
 import ModalAddPet from '@/pages/Modals/ModalAddPet.vue';
 import ModalBookingPageAddPet from '@/pages/Modals/ModalBookingPageAddPet.vue';
-import ModalDeleteAnimal from '@/pages/Modals/ModalDeleteAnimal.vue';
-import ModalDeletePost from '@/pages/Modals/ModalDeletePost.vue';
+import ModalConfirmDelete from '@/pages/Modals/ModalConfirmDelete.vue';
 import ModalEditOwnerProfile from '@/pages/Modals/ModalEditOwnerProfile.vue';
 import ModalEditPetsitterProfile from '@/pages/Modals/ModalEditPetsitterProfile.vue';
 import ModalEditPost from '@/pages/Modals/ModalEditPost.vue';
@@ -187,15 +186,18 @@ const mockPet = {
             @paid="router.visit('/payment-confirmed')"
         />
 
-        <ModalDeleteAnimal
+        <ModalConfirmDelete
             :show="showDeleteAnimal"
-            :pet="mockPet"
+            title="Remover Animal"
+            :item-name="mockPet.name"
             @close="showDeleteAnimal = false"
         />
 
-        <ModalDeletePost
+        <ModalConfirmDelete
             :show="showDeletePost"
-            post-title="Título de teste da publicação"
+            title="Remover Publicação"
+            variant="primary"
+            item-name="Título de teste da publicação"
             @close="showDeletePost = false"
         />
 

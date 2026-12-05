@@ -1,5 +1,5 @@
-<!-- Página Vue: ModalDeletePost.vue -->
-<!-- Vue page: ModalDeletePost.vue -->
+<!-- Modal genérico de confirmação de eliminação. -->
+<!-- Generic delete-confirmation modal. -->
 <script setup lang="ts">
 
 const emit = defineEmits<{
@@ -7,12 +7,12 @@ const emit = defineEmits<{
     (e: 'confirmed'): void;
 }>();
 
-// Props recebidas do componente pai.
-// Props received from the parent component.
-const props = defineProps<{
+defineProps<{
     show: boolean;
-    postTitle?: string;
+    title: string;
+    itemName?: string;
     deleting?: boolean;
+    variant?: 'danger' | 'primary';
 }>();
 
 const close = () => {
@@ -40,11 +40,20 @@ const confirm = () => {
                 class="modal-dialog modal-dialog-centered modal-sm"
                 role="document"
             >
-                <div class="modal-content bg-white rounded-4 border border-primary">
+                <div
+                    class="modal-content bg-white rounded-4"
+                    :class="variant === 'primary' ? 'border border-primary' : 'border border-danger'"
+                >
                     <!-- Header -->
-                    <div class="modal-header border-bottom border-primary">
-                        <h5 class="modal-title fw-bold text-primary">
-                            Remover Publicação
+                    <div
+                        class="modal-header border-bottom"
+                        :class="variant === 'primary' ? 'border-primary' : 'border-danger'"
+                    >
+                        <h5
+                            class="modal-title fw-bold"
+                            :class="variant === 'primary' ? 'text-primary' : 'texto-danger'"
+                        >
+                            {{ title }}
                         </h5>
                         <button
                             type="button"
@@ -58,7 +67,7 @@ const confirm = () => {
                     <div class="modal-body text-center py-4">
                         <p class="mb-0">
                             Tem a certeza que quer remover
-                            <strong>{{ postTitle ?? 'esta publicação' }}</strong
+                            <strong>{{ itemName ?? 'este item' }}</strong
                             >?
                         </p>
                         <p class="text-muted small">
@@ -68,11 +77,12 @@ const confirm = () => {
 
                     <!-- Footer -->
                     <div
-                        class="modal-footer border-top border-primary d-flex gap-2"
+                        class="modal-footer border-top d-flex gap-2"
+                        :class="variant === 'primary' ? 'border-primary' : 'border-danger'"
                     >
                         <button
                             type="button"
-                            class="btn btn-outline-primary rounded-pill flex-fill"
+                            class="btn btn-outline-danger-secondary rounded-pill flex-fill"
                             @click="close"
                             :disabled="deleting"
                         >
@@ -94,14 +104,7 @@ const confirm = () => {
 </template>
 
 <style scoped>
-.patudo-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    z-index: 10000000;
+.texto-danger {
+    color: #9e3d3d;
 }
 </style>
