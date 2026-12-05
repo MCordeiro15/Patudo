@@ -1,5 +1,6 @@
+
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, onBeforeUnmount } from 'vue';
 
 export interface OwnerProfileData {
     name?: string;
@@ -21,34 +22,56 @@ const emit = defineEmits<{
 }>();
 
 const name = ref('');
-const sanitizeName = (value: string) => value.replace(/[^\p{L} ]/gu, '');
 const location = ref('');
 const phone = ref('');
 const about = ref('');
+
 const avatarFile = ref<File | null>(null);
 const avatarPreview = ref<string | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const isLoading = ref(false);
 
+let previewObjectUrl: string | null = null;
+
+const sanitizeName = (value: string) =>
+    value.replace(/[^\p{L} ]/gu, '');
+
+const clearPreviewObjectUrl = () => {
+    if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+    }
+};
+
 watch(
     () => props.show,
     (isOpen) => {
         if (isOpen) {
+            clearPreviewObjectUrl();
+
             name.value = sanitizeName(props.user?.name ?? '');
             location.value = props.user?.location ?? '';
+
             const rawPhone = props.user?.phone ?? '';
-            if (rawPhone) {
-                phone.value = rawPhone.replace(/\D/g, '').replace(/^351/, '').slice(-9);
-            } else {
-                phone.value = '';
-            }
+
+            phone.value = rawPhone
+                ? rawPhone.replace(/\D/g, '').replace(/^351/, '').slice(-9)
+                : '';
+
             about.value = props.user?.about ?? '';
+
             avatarPreview.value = props.user?.avatar_url ?? null;
             avatarFile.value = null;
+
+            isLoading.value = false;
         }
     },
-    { immediate: true },
+    { immediate: true }
 );
+
+onBeforeUnmount(() => {
+    clearPreviewObjectUrl();
+});
 
 const triggerFileInput = () => {
     fileInputRef.value?.click();
@@ -56,17 +79,31 @@ const triggerFileInput = () => {
 
 const handleNameInput = (event: Event) => {
     const input = event.target as HTMLInputElement;
+
     name.value = sanitizeName(input.value);
     input.value = name.value;
+};
+
+const handlePhoneInput = () => {
+    phone.value = phone.value.replace(/\D/g, '').slice(0, 9);
 };
 
 const handleFileChange = (event: Event) => {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
+
     if (!file) return;
 
+    if (!file.type.startsWith('image/')) {
+        target.value = '';
+        return;
+    }
+
+    clearPreviewObjectUrl();
+
     avatarFile.value = file;
-    avatarPreview.value = URL.createObjectURL(file);
+    previewObjectUrl = URL.createObjectURL(file);
+    avatarPreview.value = previewObjectUrl;
 };
 
 const handleClose = () => {
@@ -74,18 +111,23 @@ const handleClose = () => {
 };
 
 const handleSubmit = () => {
+    if (isLoading.value) return;
+
     isLoading.value = true;
 
     const formData = new FormData();
+
     formData.append('name', name.value.trim());
     formData.append('location', location.value.trim());
     formData.append('phone', phone.value.trim());
     formData.append('about', about.value.trim());
+
     if (avatarFile.value) {
         formData.append('avatar', avatarFile.value);
     }
 
     emit('save', formData);
+
     isLoading.value = false;
     emit('close');
 };
@@ -96,22 +138,64 @@ const handleDeleteAccount = () => {
 </script>
 
 <template>
-    <div v-if="show" class="patudo-modal-backdrop" @click.self="handleClose" @keydown.escape="handleClose">
-        <div class="patudo-modal-card patudo-edit-profile-card" role="dialog" aria-modal="true">
-            <button type="button" class="patudo-close-btn" aria-label="Fechar" @click="handleClose">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <div
+        v-if="show"
+        class="patudo-modal-backdrop"
+        @click.self="handleClose"
+        @keydown.escape="handleClose"
+    >
+        <div
+            class="patudo-modal-card patudo-edit-profile-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-profile-title"
+        >
+            <!-- Fechar -->
+            <button
+                type="button"
+                class="patudo-close-btn"
+                aria-label="Fechar"
+                @click="handleClose"
+            >
+                <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                >
                     <path d="M18 6L6 18M6 6l12 12" />
                 </svg>
             </button>
 
+            <!-- Título -->
             <div class="mb-2">
-                <h2 class="patudo-modal-title">Editar Perfil</h2>
+                <h2
+                    id="edit-profile-title"
+                    class="patudo-modal-title"
+                >
+                    Editar Perfil
+                </h2>
             </div>
 
+            <!-- Avatar -->
             <div class="d-flex flex-column align-items-center mb-4">
                 <div class="patudo-avatar-circle mb-2">
-                    <img v-if="avatarPreview" :src="avatarPreview" alt="Foto de perfil" class="patudo-avatar-img"/>
-                    <svg v-else viewBox="0 0 100 100" class="patudo-avatar-placeholder" aria-hidden="true">
+                    <img
+                        v-if="avatarPreview"
+                        :src="avatarPreview"
+                        alt="Foto de perfil"
+                        class="patudo-avatar-img"
+                    />
+
+                    <svg
+                        v-else
+                        viewBox="0 0 100 100"
+                        class="patudo-avatar-placeholder"
+                        aria-hidden="true"
+                    >
                         <circle cx="50" cy="50" r="48" fill="#ffffff" />
                         <path d="M35 72 C35 66, 65 66, 65 72 L68 85 L32 85 Z" fill="#f3c69f"/>
                         <path d="M27 52 C27 25, 73 25, 73 52 L76 64 L24 64 Z" fill="#f25c66"/>
@@ -120,67 +204,129 @@ const handleDeleteAccount = () => {
                     </svg>
                 </div>
 
-                <input ref="fileInputRef" type="file" accept="image/*" class="d-none" @change="handleFileChange"/>
+                <input
+                    ref="fileInputRef"
+                    type="file"
+                    accept="image/*"
+                    class="d-none"
+                    @change="handleFileChange"
+                />
 
-                <button type="button" class="btn-patudo-avatar-pill" @click="triggerFileInput">
+                <button
+                    type="button"
+                    class="btn-patudo-avatar-pill"
+                    @click="triggerFileInput"
+                >
                     Alterar foto
                 </button>
             </div>
 
+            <!-- Formulário -->
             <form @submit.prevent="handleSubmit">
+
                 <div class="row g-4 mb-3">
                     <div class="col-12 col-md-6">
-                        <label for="owner-name" class="patudo-field-label d-block mb-1">
+                        <label
+                            for="owner-name"
+                            class="patudo-field-label d-block mb-1"
+                        >
                             Nome Completo
                         </label>
-                        <input id="owner-name" :value="name" type="text" @input="handleNameInput" class="patudo-pill-input" required/>
+
+                        <input
+                            id="owner-name"
+                            :value="name"
+                            type="text"
+                            @input="handleNameInput"
+                            class="patudo-pill-input"
+                            required
+                        />
                     </div>
 
                     <div class="col-12 col-md-6">
-                        <label for="owner-location" class="patudo-field-label d-block mb-1">
+                        <label
+                            for="owner-location"
+                            class="patudo-field-label d-block mb-1"
+                        >
                             Localização / Cidade
                         </label>
-                        <input id="owner-location" v-model="location" type="text" class="patudo-pill-input"/>
+
+                        <input
+                            id="owner-location"
+                            v-model="location"
+                            type="text"
+                            class="patudo-pill-input"
+                        />
                     </div>
                 </div>
 
                 <div class="row g-4 mb-3">
                     <div class="col-12 col-md-6">
-                        <label for="owner-phone" class="patudo-field-label d-block mb-1">
+                        <label
+                            for="owner-phone"
+                            class="patudo-field-label d-block mb-1"
+                        >
                             Telemóvel / Whatsapp
                         </label>
-                        <input id="owner-phone" v-model="phone" type="tel" inputmode="numeric" maxlength="9" pattern="[0-9]*" @input="phone = phone.replace(/\D/g, '').slice(0, 9)" class="patudo-pill-input"/>
+
+                        <input
+                            id="owner-phone"
+                            v-model="phone"
+                            type="tel"
+                            inputmode="numeric"
+                            maxlength="9"
+                            pattern="[0-9]*"
+                            @input="handlePhoneInput"
+                            class="patudo-pill-input"
+                        />
                     </div>
                 </div>
 
                 <div class="mb-4">
-                    <label for="owner-about" class="patudo-field-label d-block mb-1">
+                    <label
+                        for="owner-about"
+                        class="patudo-field-label d-block mb-1"
+                    >
                         Sobre mim
                     </label>
-                    <textarea id="owner-about" v-model="about" rows="4" class="patudo-bordered-textarea"></textarea>
+
+                    <textarea
+                        id="owner-about"
+                        v-model="about"
+                        rows="4"
+                        class="patudo-bordered-textarea"
+                    ></textarea>
                 </div>
 
                 <div class="patudo-profile-actions pt-2">
-                    <button type="button" class="btn btn-outline-danger patudo-profile-action-button d-inline-flex align-items-center gap-2" @click="handleDeleteAccount">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="3 6 5 6 21 6" />
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                            <line x1="10" y1="11" x2="10" y2="17" />
-                            <line x1="14" y1="11" x2="14" y2="17" />
-                        </svg>
+
+                    <button
+                        type="button"
+                        class="btn btn-outline-danger d-inline-flex align-items-center gap-2"
+                        @click="handleDeleteAccount"
+                        :disabled="isLoading"
+                    >
+                        <!-- Mantém aqui o SVG do lixo -->
                         <span>Eliminar Conta</span>
                     </button>
 
-                    <button type="button" class="btn btn-outline-danger-secondary patudo-profile-action-button" @click="handleClose">
+                    <button
+                        type="button"
+                        class="btn btn-outline-danger-secondary"
+                        @click="handleClose"
+                        :disabled="isLoading"
+                    >
                         Cancelar
                     </button>
-                    <button type="submit" class="btn btn-primary patudo-profile-action-button" :disabled="isLoading">
-                        {{
-                            isLoading
-                                ? 'A guardar...'
-                                : 'Guardar Alterações'
-                        }}
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        :disabled="isLoading"
+                    >
+                        {{ isLoading ? 'A guardar...' : 'Guardar Alterações' }}
                     </button>
+
                 </div>
             </form>
         </div>
@@ -188,6 +334,7 @@ const handleDeleteAccount = () => {
 </template>
 
 <style scoped>
+/* Modal */
 .patudo-edit-profile-card {
     position: relative;
     width: 100%;
@@ -200,6 +347,7 @@ const handleDeleteAccount = () => {
     font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
+/* Botão fechar */
 .patudo-close-btn {
     position: absolute;
     top: 1.35rem;
@@ -219,6 +367,7 @@ const handleDeleteAccount = () => {
     opacity: 0.65;
 }
 
+/* Título */
 .patudo-modal-title {
     font-size: 1.45rem;
     font-weight: 700;
@@ -226,6 +375,7 @@ const handleDeleteAccount = () => {
     margin: 0;
 }
 
+/* Avatar */
 .patudo-avatar-circle {
     width: 96px;
     height: 96px;
@@ -238,12 +388,14 @@ const handleDeleteAccount = () => {
     justify-content: center;
 }
 
-.patudo-avatar-img, .patudo-avatar-placeholder {
+.patudo-avatar-img,
+.patudo-avatar-placeholder {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
+/* Alterar foto */
 .btn-patudo-avatar-pill {
     background-color: #ffd8a8;
     color: #231810;
@@ -260,12 +412,14 @@ const handleDeleteAccount = () => {
     background-color: #ffc987;
 }
 
+/* Labels */
 .patudo-field-label {
     font-size: 0.85rem;
     font-weight: 700;
     color: #231810;
 }
 
+/* Inputs */
 .patudo-pill-input {
     width: 100%;
     height: 36px;
@@ -286,6 +440,7 @@ const handleDeleteAccount = () => {
     box-shadow: 0 0 0 2px rgba(196, 69, 12, 0.18);
 }
 
+/* Textarea */
 .patudo-bordered-textarea {
     width: 100%;
     background-color: #ffffff;
@@ -309,22 +464,45 @@ const handleDeleteAccount = () => {
 .patudo-profile-actions {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: 0.5rem;
 }
 
+.patudo-profile-actions button:nth-child(2) {
+    margin-left: auto;
+}
+
 .patudo-profile-action-button {
-    flex: 0 0 10.25rem;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-    padding-right: 0.6rem;
-    padding-left: 0.6rem;
+    gap: 8px;
+    padding: 0.6rem 0.5rem !important;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.patudo-profile-action-button svg {
+    flex-shrink: 0;
+}
+
+.patudo-profile-action-button span {
     white-space: nowrap;
 }
 
+/* Mobile */
 @media (max-width: 575.98px) {
     .patudo-profile-actions {
         align-items: flex-end;
         flex-direction: column;
+    }
+
+    .patudo-profile-actions button:nth-child(2) {
+        margin-left: 0;
     }
 }
 </style>
