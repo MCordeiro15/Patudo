@@ -579,7 +579,7 @@ onMounted(() => {
                 <p class="text-muted small mt-2 mb-0">O cuidador recebe uma notificação e a candidatura continua pendente.</p>
                 <p v-if="actionError" class="text-danger small mt-2 mb-0">{{ actionError }}</p>
                 <div class="d-flex justify-content-end gap-2 mt-3">
-                    <button type="button" class="btn btn-outline-primary" :disabled="busy" @click="showInfo = false">Cancelar</button>
+                    <button type="button" class="btn btn-outline-danger-secondary" :disabled="busy" @click="showInfo = false">Cancelar</button>
                     <button type="button" class="btn btn-primary" :disabled="busy" @click="confirmInfo">
                         {{ busy ? 'A enviar...' : 'Enviar pedido' }}
                     </button>
