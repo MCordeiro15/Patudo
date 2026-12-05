@@ -53,6 +53,37 @@ class AuthTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('email');
     }
 
+    public function test_register_allows_duplicate_names(): void
+    {
+        User::factory()->create(['name' => 'Sofia Mendes']);
+
+        $this->postJson('/api/register', [
+            'name' => 'Sofia Mendes',
+            'email' => 'sofia2@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertCreated();
+    }
+
+    public function test_register_fails_with_duplicate_phone(): void
+    {
+        User::factory()->create(['phone' => '912345678']);
+
+        $this->postJson('/api/register', [
+            'name' => 'Ana',
+            'email' => 'ana2@example.com',
+            'phone' => '912345678',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('phone')
+            ->assertJsonPath(
+                'errors.phone.0',
+                'Este número de telefone já está em utilização.'
+            );
+    }
+
     public function test_login_with_valid_credentials(): void
     {
         $user = User::factory()->create(['password' => bcrypt('password123')]);
