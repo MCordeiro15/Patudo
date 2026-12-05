@@ -22,11 +22,8 @@ const showAddModal = ref(false);
 const showEditAnimalModal = ref(false);
 const showDeleteModal = ref(false);
 
-// "Quero ser petsitter" — botão placeholder: no futuro passa para a navbar
-// O estado vem do servidor (rota /profile): candidatura, perfil desativado ou sem candidatura.
 const props = defineProps<{
     petsitterApplicationStatus?: 'pending' | 'rejected' | 'inactive' | null;
-    // candidaturas que ainda pode fazer (máximo 3); um recusado pode voltar a candidatar-se
     petsitterApplicationsRemaining?: number;
 }>();
 
@@ -40,15 +37,10 @@ const deletingAnimal = ref<{ id: number; name: string } | null>(null);
 const deletingAnimalLoading = ref(false);
 const editingAnimal = ref<Animal | null>(null);
 
-// Propriedade computada que retorna o nome de exibição do utilizador.
-// Computed property that returns the user's display name.
 const displayName = computed(() => user.value?.name ?? 'Utilizador');
 
-// Função para formatar o número de telemóvel com prefixo +351 e separação 3 dígitos.
-// Function to format phone number with +351 prefix and 3-digit separation.
 function formatPhone(phone: string | null | undefined): string | null {
     if (!phone) return null;
-    // Remove o prefixo +351 se já existir e extrai apenas os 9 dígitos
     const digits = phone.replace(/\D/g, '').replace(/^351/, '').slice(-9);
     const formatted = digits.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
     return `+351 ${formatted}`;
@@ -57,7 +49,6 @@ function formatPhone(phone: string | null | undefined): string | null {
 const showEditModal = ref(false);
 const profileError = ref('');
 
-// Dados que o modal precisa, já no formato que ele espera
 const editData = computed(() => ({
     name: user.value?.name ?? '',
     location: user.value?.location ?? '',
@@ -75,7 +66,6 @@ const handleSaveProfile = async (formData: FormData) => {
     if (!user.value) return;
     profileError.value = '';
 
-    // O Laravel só lê ficheiros em POST, por isso simulamos o PUT
     formData.append('_method', 'PUT');
 
     try {
@@ -86,14 +76,13 @@ const handleSaveProfile = async (formData: FormData) => {
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
                 'X-XSRF-TOKEN': getXsrf(),
-                // sem Content-Type: o browser define o multipart sozinho
             },
             body: formData,
         });
 
         if (response.ok) {
             const data = await response.json();
-            user.value = data.data ?? data; // atualiza o estado global
+            user.value = data.data ?? data;
         } else {
             const err = await response.json().catch(() => ({}));
             profileError.value = err.errors
@@ -218,7 +207,6 @@ const confirmDeleteAnimal = async () => {
             deletingAnimal.value = null;
         }
     } catch {
-        // Erro de conexão
     } finally {
         deletingAnimalLoading.value = false;
     }
@@ -231,60 +219,26 @@ onMounted(() => {
 
 <template>
     <Head title="O meu perfil" />
-
-    <!-- Conteúdo principal da página. -->
-    <!-- Main content area of the page. -->
     <main class="min-vh-100 py-4 patudo-page patudo-page-shell">
         <div class="container">
 
-            <nav
-                class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4"
-            >
-                <a
-                    class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2"
-                    href="/"
-                >
-                    <img
-                        :src="logoPatudo"
-                        alt="Patudo"
-                        width="70"
-                        height="70"
-                    />
+            <nav class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4">
+                <a class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
+                    <img :src="logoPatudo" alt="Patudo" width="70" height="70"/>
                     <span>Patudo</span>
                 </a>
 
                 <div class="nav nav-pills border rounded-pill p-1 mx-auto">
-                    <a class="nav-link active rounded-pill px-4" href="/"
-                        >Início</a
-                    >
-                    <a
-                        class="nav-link text-dark rounded-pill px-4"
-                        href="/orders"
-                        >Pedidos</a
-                    >
-                    <a
-                        class="nav-link text-dark rounded-pill px-4"
-                        href="/favorites"
-                    >
-                        Favoritos
-                    </a>
-                    <a
-                        class="nav-link text-dark rounded-pill px-4"
-                        href="/reservations"
-                    >
-                        Reservas
-                    </a>
+                    <a class="nav-link active rounded-pill px-4" href="/">Início</a>
+                    <a class="nav-link text-dark rounded-pill px-4" href="/orders">Pedidos</a>
+                    <a class="nav-link text-dark rounded-pill px-4" href="/favorites">Favoritos</a>
+                    <a class="nav-link text-dark rounded-pill px-4" href="/reservations">Reservas</a>
                     <AdminNavigationMenu />
                 </div>
 
                 <div class="d-flex align-items-center gap-3">
                     <HeaderNotificationsChat />
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3"
-                    >
+                    <Link href="/logout" method="post" as="button" class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3">
                         <LogOut :size="16" />
                         <span>Sair</span>
                     </Link>
@@ -293,27 +247,15 @@ onMounted(() => {
 
             <h1 class="text-center fw-bold display-5 mt-5 pt-4 mb-4">O meu perfil</h1>
 
-            <div
-                v-if="profileError"
-                class="alert alert-danger py-2 small"
-                role="alert"
-            >
+            <div v-if="profileError" class="alert alert-danger py-2 small" role="alert">
                 {{ profileError }}
             </div>
 
-            <!-- PLACEHOLDER: o botão "Quero ser petsitter" vai passar para a navbar -->
             <div class="d-flex justify-content-end mb-3">
-                <div
-                    v-if="petsitterApplicationStatus === 'pending'"
-                    class="alert alert-success py-2 px-3 small mb-0"
-                    role="status"
-                >
+                <div v-if="petsitterApplicationStatus === 'pending'" class="alert alert-success py-2 px-3 small mb-0" role="status">
                     Candidatura enviada! Aguarda a aprovação de um administrador.
                 </div>
-                <div
-                    v-else-if="petsitterApplicationStatus === 'rejected'"
-                    class="d-flex flex-wrap align-items-center justify-content-end gap-2"
-                >
+                <div v-else-if="petsitterApplicationStatus === 'rejected'" class="d-flex flex-wrap align-items-center justify-content-end gap-2">
                     <div class="alert alert-danger py-2 px-3 small mb-0" role="status">
                         A tua candidatura a petsitter foi recusada.
                         <template v-if="(props.petsitterApplicationsRemaining ?? 0) > 0">
@@ -322,57 +264,28 @@ onMounted(() => {
                         </template>
                         <template v-else>Atingiste o limite de 3 candidaturas.</template>
                     </div>
-                    <button
-                        v-if="(props.petsitterApplicationsRemaining ?? 0) > 0"
-                        type="button"
-                        class="btn btn-primary btn-sm rounded-pill px-4"
-                        @click="showFormPetsitter = true"
-                    >
+                    <button v-if="(props.petsitterApplicationsRemaining ?? 0) > 0" type="button" class="btn btn-primary btn-sm rounded-pill px-4" @click="showFormPetsitter = true">
                         Candidatar novamente
                     </button>
                 </div>
-                <div
-                    v-else-if="petsitterApplicationStatus === 'inactive'"
-                    class="alert alert-secondary py-2 px-3 small mb-0"
-                    role="status"
-                >
+                <div v-else-if="petsitterApplicationStatus === 'inactive'" class="alert alert-secondary py-2 px-3 small mb-0" role="status">
                     O teu perfil de petsitter está desativado.
                 </div>
-                <button
-                    v-else
-                    type="button"
-                    class="btn btn-primary btn-sm rounded-pill px-4"
-                    @click="showFormPetsitter = true"
-                >
+                <button v-else type="button" class="btn btn-primary btn-sm rounded-pill px-4" @click="showFormPetsitter = true">
                     Quero ser petsitter
                 </button>
             </div>
 
-            <section
-                class="card bg-white border border-primary rounded-4 p-3 p-md-4 mb-3 position-relative"
-            >
-                <button
-                    type="button"
-                    class="patudo-icon-action patudo-icon-action-edit position-absolute top-0 end-0 mt-3 me-3"
-                    aria-label="Editar perfil"
-                    title="Editar perfil"
-                    @click="showEditModal = true"
-                >
+            <section class="card bg-white border border-primary rounded-4 p-3 p-md-4 mb-3 position-relative">
+                <button type="button" class="patudo-icon-action patudo-icon-action-edit position-absolute top-0 end-0 mt-3 me-3" aria-label="Editar perfil" title="Editar perfil" @click="showEditModal = true">
                     <Pencil :size="16" aria-hidden="true" />
                 </button>
 
                 <div class="row g-4 align-items-center">
                     <div class="col-12 col-md-8">
                         <div class="d-flex align-items-center gap-4">
-                            <div
-                                class="profile-avatar d-flex align-items-center justify-content-center rounded-circle border border-primary flex-shrink-0 overflow-hidden"
-                            >
-                                <img
-                                    v-if="user?.avatar_url"
-                                    :src="user.avatar_url"
-                                    alt="Foto de perfil"
-                                    class="profile-avatar-img"
-                                />
+                            <div class="profile-avatar d-flex align-items-center justify-content-center rounded-circle border border-primary flex-shrink-0 overflow-hidden">
+                                <img v-if="user?.avatar_url" :src="user.avatar_url" alt="Foto de perfil" class="profile-avatar-img"/>
                                 <UserRound v-else :size="64" class="text-primary" />
                             </div>
 
@@ -383,11 +296,7 @@ onMounted(() => {
                                 </p>
 
                                 <div class="d-flex flex-wrap gap-3 mb-2">
-                                    <span
-                                        v-for="species in [...new Set(animals.map((a) => a.species))]"
-                                        :key="species"
-                                        class="tag-pill rounded-pill py-1 small"
-                                    >
+                                    <span v-for="species in [...new Set(animals.map((a) => a.species))]" :key="species" class="tag-pill rounded-pill py-1 small">
                                         {{ species }}
                                     </span>
                                 </div>
@@ -414,9 +323,7 @@ onMounted(() => {
                 </div>
             </section>
 
-            <section
-                class="card bg-white border border-primary rounded-4 p-3 px-md-4 mb-5 about-card"
-            >
+            <section class="card bg-white border border-primary rounded-4 p-3 px-md-4 mb-5 about-card">
                 <h2 class="h5 fw-semibold mb-3">Sobre mim</h2>
                 <p class="text-muted fs-6 mb-0 ps-md-2">
                     {{ user?.about ?? 'Um pouco sobre mim' }}
@@ -425,9 +332,7 @@ onMounted(() => {
 
             <h1 class="text-center fw-bold display-5 mb-4">Meus animais</h1>
 
-            <section
-                class="card bg-white border border-primary rounded-4 p-3 p-md-4 mb-4"
-            >
+            <section class="card bg-white border border-primary rounded-4 p-3 p-md-4 mb-4">
                 <h2 class="h5 fw-semibold mb-3">Os meus animais</h2>
 
                 <div v-if="isLoading" class="text-center py-5">
@@ -436,33 +341,17 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <div
-                    v-else-if="loadError"
-                    class="alert alert-danger py-2 small"
-                    role="alert"
-                >
+                <div v-else-if="loadError" class="alert alert-danger py-2 small" role="alert">
                     {{ loadError }}
                 </div>
 
                 <div v-else class="row g-4">
-                    <div
-                        v-for="animal in animals"
-                        :key="animal.id"
-                        class="col-12 col-md-6 col-lg-4"
-                    >
-                        <AnimalCard
-                            :animal="animal"
-                            @edit="openEditAnimalModal"
-                            @delete="openDeleteModal"
-                        />
+                    <div v-for="animal in animals" :key="animal.id" class="col-12 col-md-6 col-lg-4">
+                        <AnimalCard :animal="animal" @edit="openEditAnimalModal" @delete="openDeleteModal"/>
                     </div>
 
                     <div class="col-12 col-md-6 col-lg-4">
-                        <button
-                            type="button"
-                            class="add-animal-card w-100 h-100 d-flex flex-column align-items-center justify-content-center gap-2 border border-primary rounded-4 bg-white"
-                            @click="showAddModal = true"
-                        >
+                        <button type="button" class="add-animal-card w-100 h-100 d-flex flex-column align-items-center justify-content-center gap-2 border border-primary rounded-4 bg-white" @click="showAddModal = true">
                             <CirclePlus :size="56" :stroke-width="1" class="text-primary" />
                             <span class="small text-muted">Adicionar animal</span>
                         </button>
@@ -471,41 +360,15 @@ onMounted(() => {
             </section>
         </div>
 
-        <ModalAddPet
-            :show="showAddModal"
-            @close="showAddModal = false"
-            @saved="handleAnimalSaved"
-        />
+        <ModalAddPet :show="showAddModal" @close="showAddModal = false" @saved="handleAnimalSaved"/>
 
-        <ModalAddPet
-            :show="showEditAnimalModal"
-            :animal="editingAnimal"
-            @close="showEditAnimalModal = false; editingAnimal = null"
-            @saved="handleAnimalSaved"
-        />
+        <ModalAddPet :show="showEditAnimalModal" :animal="editingAnimal" @close="showEditAnimalModal = false; editingAnimal = null" @saved="handleAnimalSaved"/>
 
-        <ModalConfirmDelete
-            :show="showDeleteModal"
-            title="Remover Animal"
-            :item-name="deletingAnimal?.name"
-            :deleting="deletingAnimalLoading"
-            @close="showDeleteModal = false; deletingAnimal = null"
-            @confirmed="confirmDeleteAnimal"
-        />
+        <ModalConfirmDelete :show="showDeleteModal" title="Remover Animal" :item-name="deletingAnimal?.name" :deleting="deletingAnimalLoading" @close="showDeleteModal = false; deletingAnimal = null" @confirmed="confirmDeleteAnimal"/>
 
-        <ModalEditOwnerProfile
-            :show="showEditModal"
-            :user="editData"
-            @close="showEditModal = false"
-            @save="handleSaveProfile"
-            @delete-account="handleDeleteAccount"
-        />
+        <ModalEditOwnerProfile :show="showEditModal" :user="editData" @close="showEditModal = false" @save="handleSaveProfile" @delete-account="handleDeleteAccount"/>
 
-        <ModalFormPetsitter
-            :show="showFormPetsitter"
-            @close="showFormPetsitter = false"
-            @saved="handlePetsitterApplicationSaved"
-        />
+        <ModalFormPetsitter :show="showFormPetsitter" @close="showFormPetsitter = false" @saved="handlePetsitterApplicationSaved"/>
 
     </main>
 </template>
@@ -542,7 +405,4 @@ onMounted(() => {
     background-color: rgba(var(--bs-primary-rgb), 0.05) !important;
 }
 
-.star {
-    color: #f5b301;
-}
 </style>

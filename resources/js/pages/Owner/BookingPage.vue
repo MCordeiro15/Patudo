@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
-import { CalendarDays, LogOut, UserRound, ChevronLeft, Dog, Plus } from '@lucide/vue';
-import { computed, onMounted, ref, watch } from 'vue';
+import {Head, Link, router} from '@inertiajs/vue3';
+import {CalendarDays, LogOut, UserRound, ChevronLeft, Dog, Plus} from '@lucide/vue';
+import {computed, onMounted, ref, watch} from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
 import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
-import type { Animal } from '@/types';
+import type {Animal} from '@/types';
 import ModalBookingPageAddPet from '@/pages/Modals/ModalBookingPageAddPet.vue';
 import ModalPayment from '@/pages/Modals/ModalPayment.vue';
 
-// O id do petsitter vem do URL: /booking?petsitter=ID
 const petsitterId = new URLSearchParams(window.location.search).get('petsitter');
 
 function getXsrf(): string {
@@ -31,12 +30,9 @@ function apiFetch(url: string, options: RequestInit = {}) {
     });
 }
 
-// Estado do formulário
 const startDate = ref('');
 const endDate = ref('');
 
-// Se a data de saída ficar antes da de entrada (ex.: mudaram a entrada depois), a saída é removida.
-// As datas vêm em "AAAA-MM-DD", por isso comparar as strings chega.
 watch([startDate, endDate], ([start, end]) => {
     if (start && end && end < start) endDate.value = '';
 });
@@ -53,8 +49,6 @@ const availabilityCheckError = ref('');
 const checkingAvailability = ref(false);
 let availabilityCheckSequence = 0;
 
-// No mesmo dia, a hora de saída tem de ser depois da de entrada (a API também o exige).
-// Se ficar igual ou antes, é removida. As horas vêm em "HH:MM", por isso comparar as strings chega.
 const sameDay = computed(() => !!startDate.value && startDate.value === endDate.value);
 watch([sameDay, entranceHour, exitHour], ([same, entrance, exit]) => {
     if (same && entrance && exit && exit <= entrance) exitHour.value = '';
@@ -111,10 +105,8 @@ watch([startDate, endDate, entranceHour, exitHour], ([start, end, entrance, exit
 });
 const submitting = ref(false);
 
-// Pagamento fictício: o modal de pagamento
 const showPayment = ref(false);
 
-// Dados carregados
 const animals = ref<Animal[]>([]);
 const loadError = ref('');
 const servicesError = ref('');
@@ -168,14 +160,13 @@ const incompatibleAnimalMessage = computed(() => {
 });
 
 const animalSizeLabel = (size: string) => {
-    const labels: Record<string, string> = { small: 'Pequeno', medium: 'Médio', large: 'Grande' };
+    const labels: Record<string, string> = {small: 'Pequeno', medium: 'Médio', large: 'Grande'};
     return labels[String(size).toLowerCase()] ?? size;
 };
 
-// Computed
-const displayName = computed(() => (petsitter.value ? (petsitter.value.user?.name ?? 'Petsitter') : 'Petsitter'));
+const displayName = computed(() => petsitter.value?.user?.name ?? 'Petsitter');
 
-const displayLocation = computed(() => (petsitter.value ? (petsitter.value.service_location ?? petsitter.value.city ?? '--') : '--'));
+const displayLocation = computed(() => petsitter.value?.service_location ?? petsitter.value?.city ?? '--');
 
 const selectedService = computed(() =>
     services.value.find((service) => service.id === selectedServiceId.value) ?? null,
@@ -237,10 +228,8 @@ const isFormValid = computed(() =>
     Boolean(selectedServiceId.value && startDate.value && endDate.value && selectedAnimals.value.length > 0),
 );
 
-// Data mínima para seleção (hoje)
 const today = new Date().toISOString().split('T')[0];
 
-// Carregar dados
 const loadPetsitter = async () => {
     if (!petsitterId) return;
 
@@ -259,7 +248,7 @@ const loadAnimals = async () => {
     loadError.value = '';
 
     try {
-        await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
+        await fetch('/sanctum/csrf-cookie', {credentials: 'same-origin'});
 
         const response = await fetch('/api/animals', {
             credentials: 'same-origin',
@@ -305,7 +294,6 @@ const loadServices = async () => {
     }
 };
 
-// Toggle seleção de animal
 const toggleAnimal = (animal: Animal) => {
     if (!isAnimalAccepted(animal)) return;
 
@@ -318,7 +306,6 @@ const toggleAnimal = (animal: Animal) => {
     }
 };
 
-// Quando um novo animal é criado no modal, adiciona à lista e seleciona-o
 const handleAnimalCreated = (animal: Animal) => {
     if (!animal?.id) return;
 
@@ -337,7 +324,6 @@ const handleAnimalCreated = (animal: Animal) => {
     loadError.value = '';
 };
 
-// Submeter reserva
 const submitBooking = async () => {
     if (!isFormValid.value || !petsitterId) return;
 
@@ -345,7 +331,7 @@ const submitBooking = async () => {
     feedback.value = '';
 
     try {
-        await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
+        await fetch('/sanctum/csrf-cookie', {credentials: 'same-origin'});
 
         const res = await apiFetch('/api/bookings', {
             method: 'POST',
@@ -363,7 +349,6 @@ const submitBooking = async () => {
         });
 
         if (res.ok) {
-            // reserva paga e criada: vai para a página "Pagamento Confirmado" com o id da nova reserva
             const created = (await res.json()).data;
             router.visit(`/payment-confirmed?booking=${created.id}`);
             feedback.value = 'Pagamento feito e reserva criada com sucesso! Aguarda a confirmação do petsitter.';
@@ -395,8 +380,6 @@ const submitBooking = async () => {
 
 const showAddPetModal = ref(false);
 
-// Dias da semana das datas escolhidas em que o cuidador não trabalha (o servidor verifica o mesmo).
-// Bastam os primeiros 7 dias: a partir daí os dias da semana repetem-se.
 const weekdayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const weekdayLabels: Record<string, string> = {
     monday: 'à segunda-feira',
@@ -423,7 +406,6 @@ const unavailableDays = computed(() => {
     return missing.map((key) => weekdayLabels[key]);
 });
 
-// Só deixa pagar com o formulário completo e dias disponíveis
 const canPay = computed(() =>
     isFormValid.value &&
     !!petsitter.value &&
@@ -441,7 +423,6 @@ const openPayment = async () => {
     if (await checkBookingAvailability()) showPayment.value = true;
 };
 
-// "Pagar" no modal: cria a reserva e fecha o modal
 const payAndBook = async () => {
     await submitBooking();
     showPayment.value = false;
@@ -455,13 +436,14 @@ onMounted(() => {
 </script>
 
 <template>
-    <Head title="Nova Reserva" />
+    <Head title="Nova Reserva"/>
 
     <main class="booking-page min-vh-100 py-4">
         <div class="container booking-container">
-            <nav class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4 booking-nav gap-3 gap-lg-4">
+            <nav
+                class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4 booking-nav gap-3 gap-lg-4">
                 <a class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2 booking-brand" href="/">
-                    <img :src="logoPatudo" alt="Patudo" width="58" height="58" />
+                    <img :src="logoPatudo" alt="Patudo" width="58" height="58"/>
                     <span>Patudo</span>
                 </a>
 
@@ -470,40 +452,27 @@ onMounted(() => {
                     <a class="nav-link rounded-pill px-3 px-lg-4" href="/orders">Pedidos</a>
                     <a class="nav-link rounded-pill px-3 px-lg-4" href="/favorites">Favoritos</a>
                     <a class="nav-link active rounded-pill px-3 px-lg-4" href="/reservations">Reservas</a>
-                    <AdminNavigationMenu />
+                    <AdminNavigationMenu/>
                 </div>
 
                 <div class="booking-actions d-flex align-items-center gap-3">
-                    <HeaderNotificationsChat />
+                    <HeaderNotificationsChat/>
 
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3"
-                    >
-                        <LogOut :size="16" />
+                    <Link href="/logout" method="post" as="button" class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3">
+                        <LogOut :size="16"/>
                         <span>Sair</span>
                     </Link>
                 </div>
             </nav>
 
-            <a
-                :href="petsitterId ? `/petsitters/${petsitterId}` : '/petsitters'"
-                class="back-link d-inline-flex align-items-center gap-1 mt-5"
-            >
-                <ChevronLeft :size="24" />
+            <a :href="petsitterId ? `/petsitters/${petsitterId}` : '/petsitters'" class="back-link d-inline-flex align-items-center gap-1 mt-5">
+                <ChevronLeft :size="24"/>
                 Voltar ao perfil
             </a>
 
             <h1 class="booking-title text-center mt-2">Pedir reserva</h1>
 
-            <div
-                v-if="feedback"
-                class="alert py-2 small booking-feedback"
-                :class="feedback.includes('sucesso') ? 'alert-success' : 'alert-danger'"
-                role="alert"
-            >
+            <div v-if="feedback" class="alert py-2 small booking-feedback" :class="feedback.includes('sucesso') ? 'alert-success' : 'alert-danger'" role="alert">
                 {{ feedback }}
             </div>
 
@@ -522,24 +491,16 @@ onMounted(() => {
                             </div>
 
                             <div v-else class="service-grid">
-                                <button
-                                    v-for="service in services"
-                                    :key="service.id"
-                                    type="button"
-                                    class="service-option text-start"
-                                    :class="{ selected: selectedServiceId === service.id }"
-                                    @click="selectedServiceId = service.id"
-                                >
+                                <button v-for="service in services" :key="service.id" type="button" class="service-option text-start" :class="{ selected: selectedServiceId === service.id }" @click="selectedServiceId = service.id">
                                     <strong>
                                         {{ serviceTypeLabel(service.type) }}
                                     </strong>
 
-                                    <small>€ {{ service.price }} / {{ service.type === 'passeio' ? 'passeio' : 'dia' }}</small>
+                                    <small>€ {{ service.price }} / {{
+                                            service.type === 'passeio' ? 'passeio' : 'dia'
+                                        }}</small>
 
-                                    <span
-                                        class="service-radio"
-                                        :class="{ selected: selectedServiceId === service.id }"
-                                    ></span>
+                                    <span class="service-radio" :class="{ selected: selectedServiceId === service.id }"></span>
                                 </button>
                             </div>
                         </div>
@@ -552,38 +513,19 @@ onMounted(() => {
                             </div>
 
                             <div v-else-if="animals.length === 0" class="booking-empty text-center">
-                                <Dog :size="38" class="mb-1" />
+                                <Dog :size="38" class="mb-1"/>
                                 <p class="mb-2">Não tens animais registados.</p>
-                                <button
-                                    type="button"
-                                    class="add-pet-button"
-                                    @click="showAddPetModal = true"
-                                >
+                                <button type="button" class="add-pet-button" @click="showAddPetModal = true">
                                     Adicionar o meu primeiro animal
                                 </button>
                             </div>
 
                             <div v-else class="animal-grid">
-                                <button
-                                    v-for="animal in animals"
-                                    :key="animal.id"
-                                    type="button"
-                                    class="animal-option"
-                                    :class="{
-                                        'animal-selected': selectedAnimals.includes(animal.id),
-                                        'animal-unavailable': !isAnimalAccepted(animal),
-                                    }"
-                                    :disabled="!petsitter || !isAnimalAccepted(animal)"
-                                    @click="toggleAnimal(animal)"
-                                >
-                                    <span class="animal-avatar d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden">
-                                        <img
-                                            v-if="animal.photo"
-                                            :src="animal.photo"
-                                            :alt="animal.name"
-                                            class="w-100 h-100 object-fit-cover"
-                                        />
-                                        <Dog v-else :size="24" />
+                                <button v-for="animal in animals" :key="animal.id" type="button" class="animal-option" :class="{'animal-selected': selectedAnimals.includes(animal.id),'animal-unavailable': !isAnimalAccepted(animal),}" :disabled="!petsitter || !isAnimalAccepted(animal)" @click="toggleAnimal(animal)">
+                                    <span
+                                        class="animal-avatar d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden">
+                                        <img v-if="animal.photo" :src="animal.photo" :alt="animal.name" class="w-100 h-100 object-fit-cover"/>
+                                        <Dog v-else :size="24"/>
                                     </span>
 
                                     <span class="text-start flex-grow-1">
@@ -595,10 +537,7 @@ onMounted(() => {
                                         </small>
                                     </span>
 
-                                    <span
-                                        class="animal-check"
-                                        :class="{ checked: selectedAnimals.includes(animal.id) }"
-                                    >
+                                    <span class="animal-check" :class="{ checked: selectedAnimals.includes(animal.id) }">
                                         ✓
                                     </span>
                                 </button>
@@ -608,13 +547,8 @@ onMounted(() => {
                                 {{ incompatibleAnimalMessage }}
                             </p>
 
-                            <button
-                                v-if="!loadError && animals.length > 0"
-                                type="button"
-                                class="add-pet-button d-inline-flex align-items-center gap-1 mt-2"
-                                @click="showAddPetModal = true"
-                            >
-                                <Plus :size="15" />
+                            <button v-if="!loadError && animals.length > 0" type="button" class="add-pet-button d-inline-flex align-items-center gap-1 mt-2" @click="showAddPetModal = true">
+                                <Plus :size="15"/>
                                 Adicionar animal
                             </button>
                         </div>
@@ -625,54 +559,30 @@ onMounted(() => {
                             <div class="row g-2">
                                 <div class="col-12 col-sm-6 col-lg-3">
                                     <label for="start-date" class="form-label">Data de entrada</label>
-                                    <input
-                                        id="start-date"
-                                        v-model="startDate"
-                                        type="date"
-                                        class="form-control booking-input"
-                                        :min="today"
-                                    />
+                                    <input id="start-date" v-model="startDate" type="date" class="form-control booking-input" :min="today"/>
                                 </div>
 
                                 <div class="col-12 col-sm-6 col-lg-3">
                                     <label for="end-date" class="form-label">Data de saída</label>
-                                    <input
-                                        id="end-date"
-                                        v-model="endDate"
-                                        type="date"
-                                        class="form-control booking-input"
-                                        :min="startDate || today"
-                                    />
+                                    <input id="end-date" v-model="endDate" type="date" class="form-control booking-input" :min="startDate || today"/>
                                 </div>
 
                                 <div class="col-12 col-sm-6 col-lg-3">
                                     <label for="entrance-hour" class="form-label">Hora de entrada</label>
-                                    <input
-                                        id="entrance-hour"
-                                        v-model="entranceHour"
-                                        type="time"
-                                        class="form-control booking-input"
-                                    />
+                                    <input id="entrance-hour" v-model="entranceHour" type="time" class="form-control booking-input"/>
                                 </div>
 
                                 <div class="col-12 col-sm-6 col-lg-3">
                                     <label for="exit-hour" class="form-label">Hora de saída</label>
-                                    <input
-                                        id="exit-hour"
-                                        v-model="exitHour"
-                                        type="time"
-                                        class="form-control booking-input"
-                                        :min="sameDay ? entranceHour || undefined : undefined"
-                                    />
+                                    <input id="exit-hour" v-model="exitHour" type="time" class="form-control booking-input" :min="sameDay ? entranceHour || undefined : undefined"/>
                                 </div>
                             </div>
 
                             <p class="booking-help mb-0">
-                                <CalendarDays :size="14" />
+                                <CalendarDays :size="14"/>
                                 {{ availabilityText }}
                             </p>
 
-                            <!-- datas com dias em que o cuidador não trabalha -->
                             <p v-if="unavailableDays.length > 0" class="booking-help text-danger mb-0">
                                 O cuidador não está disponível {{ unavailableDays.join(', ') }}. Escolhe outras datas.
                             </p>
@@ -696,25 +606,12 @@ onMounted(() => {
                         <div class="booking-section">
                             <h2>4. Onde é o serviço?</h2>
                             <label for="booking-zone" class="form-label">Zona</label>
-                            <input
-                                id="booking-zone"
-                                v-model="zone"
-                                type="text"
-                                maxlength="255"
-                                class="form-control booking-input"
-                                placeholder="Indica a zona"
-                            />
+                            <input id="booking-zone" v-model="zone" type="text" maxlength="255" class="form-control booking-input" placeholder="Indica a zona"/>
                         </div>
 
                         <div class="booking-section mb-0">
                             <h2>5. Mensagem para o cuidador <span>(opcional)</span></h2>
-                            <textarea
-                                v-model="notes"
-                                class="form-control booking-input booking-notes"
-                                rows="4"
-                                maxlength="500"
-                                placeholder="Fala-lhe do teu animal, rotinas, horários de entrega..."
-                            />
+                            <textarea v-model="notes" class="form-control booking-input booking-notes" rows="4" maxlength="500" placeholder="Fala-lhe do teu animal, rotinas, horários de entrega..."/>
                             <div class="notes-count">{{ notes.length }}/500</div>
                         </div>
                     </section>
@@ -725,14 +622,10 @@ onMounted(() => {
                         <h2>Resumo</h2>
 
                         <div class="summary-profile d-flex align-items-center gap-2">
-                            <div class="petsitter-avatar d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden">
-                                <img
-                                    v-if="petsitter?.avatar_url"
-                                    :src="petsitter.avatar_url"
-                                    alt="Foto de perfil"
-                                    class="w-100 h-100 object-fit-cover"
-                                />
-                                <UserRound v-else :size="29" />
+                            <div
+                                class="petsitter-avatar d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden">
+                                <img v-if="petsitter?.avatar_url" :src="petsitter.avatar_url" alt="Foto de perfil" class="w-100 h-100 object-fit-cover"/>
+                                <UserRound v-else :size="29"/>
                             </div>
 
                             <div class="summary-details">
@@ -783,17 +676,8 @@ onMounted(() => {
                             <span>€ {{ totalPrice.toFixed(2) }}</span>
                         </div>
 
-                        <button
-                            type="button"
-                            class="btn btn-primary w-100"
-                            :disabled="!canPay || bookingConflict || checkingAvailability || Boolean(availabilityCheckError)"
-                            @click="openPayment"
-                        >
-                            <span
-                                v-if="submitting"
-                                class="spinner-border spinner-border-sm me-2"
-                                role="status"
-                            ></span>
+                        <button type="button" class="btn btn-primary w-100" :disabled="!canPay || bookingConflict || checkingAvailability || Boolean(availabilityCheckError)" @click="openPayment">
+                            <span v-if="submitting" class="spinner-border spinner-border-sm me-2" role="status"></span>
                             {{ submitting ? 'A pagar...' : 'Fazer Pagamento' }}
                         </button>
 
@@ -805,28 +689,15 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- Pagamento (fictício): o "Pagar" cria a reserva -->
-        <ModalPayment
-            :show="showPayment"
-            :service-label="serviceLabelForPayment"
-            :amount="totalPrice"
-            :processing="submitting"
-            @close="showPayment = false"
-            @paid="payAndBook"
-        />
-
-        <ModalBookingPageAddPet
-            :show="showAddPetModal"
-            @close="showAddPetModal = false"
-            @created="handleAnimalCreated"
-        />
+        <ModalPayment :show="showPayment" :service-label="serviceLabelForPayment" :amount="totalPrice" :processing="submitting" @close="showPayment = false" @paid="payAndBook"/>
+        <ModalBookingPageAddPet :show="showAddPetModal" @close="showAddPetModal = false" @created="handleAnimalCreated"/>
     </main>
 </template>
 
 <style scoped>
 .booking-page {
-    background: #fffaf3;
-    color: #2e1d14;
+    background: var(--patudo-branco);
+    color: var(--patudo-castanhoDark);
 }
 
 .booking-container {
@@ -842,7 +713,7 @@ onMounted(() => {
 }
 
 .booking-brand {
-    color: #2e1d14;
+    color: var(--patudo-castanhoDark);
     font-size: 2rem;
     font-weight: 800;
     text-decoration: none;
@@ -853,22 +724,12 @@ onMounted(() => {
 }
 
 .booking-links .nav-link {
-    color: #2e1d14;
+    color: var(--patudo-castanhoDark);
     font-weight: 500;
 }
 
-.booking-links .nav-link.active {
-    color: #fff !important;
-    background: var(--patudo-terracota, #c2410c) !important;
-}
-
-
-.notification-badge {
-    font-size: .6rem;
-}
-
 .back-link {
-    color: #2e1d14;
+    color: var(--patudo-castanhoDark);
     font-size: .95rem;
     font-weight: 700;
     text-decoration: none;
@@ -892,7 +753,7 @@ onMounted(() => {
 
 .booking-form-card {
     padding: 1.15rem;
-    background: #fed7aa;
+    background: var(--patudo-bege);
     border: 1.5px solid #d64b16;
     border-radius: 1.25rem;
 }
@@ -921,7 +782,7 @@ onMounted(() => {
     position: relative;
     min-height: 68px;
     padding: .65rem 2rem .65rem .75rem;
-    color: #2e1d14;
+    color: var(--patudo-castanhoDark);
     background: #fff;
     border: 1.5px solid #d64b16;
     border-radius: .75rem;
@@ -934,11 +795,10 @@ onMounted(() => {
 }
 
 .service-option.selected {
-    box-shadow: inset 0 0 0 1px #c2410c;
+    box-shadow: inset 0 0 0 1px var(--patudo-terracota);
 }
 
-.service-option strong,
-.service-option small {
+.service-option strong, .service-option small {
     display: block;
 }
 
@@ -958,7 +818,7 @@ onMounted(() => {
     right: .7rem;
     width: 16px;
     height: 16px;
-    border: 1.5px solid #c2410c;
+    border: 1.5px solid var(--patudo-terracota);
     border-radius: 50%;
 }
 
@@ -968,7 +828,7 @@ onMounted(() => {
     height: 8px;
     margin: 2.5px;
     content: '';
-    background: #c2410c;
+    background: var(--patudo-terracota);
     border-radius: 50%;
 }
 
@@ -994,7 +854,7 @@ onMounted(() => {
     gap: .55rem;
     width: 100%;
     padding: .55rem .65rem;
-    color: #2e1d14;
+    color: var(--patudo-castanhoDark);
     background: #fff;
     border: 1.5px solid #d64b16;
     border-radius: .8rem;
@@ -1018,14 +878,14 @@ onMounted(() => {
 }
 
 .animal-option.animal-selected {
-    border-color: #c2410c;
-    box-shadow: inset 0 0 0 1px #c2410c;
+    border-color: var(--patudo-terracota);
+    box-shadow: inset 0 0 0 1px var(--patudo-terracota);
 }
 
 .animal-avatar {
     width: 38px;
     height: 38px;
-    color: #c2410c;
+    color: var(--patudo-terracota);
     background: #fff4e4;
     border-radius: 50%;
 }
@@ -1045,14 +905,14 @@ onMounted(() => {
     height: 19px;
     margin-left: auto;
     color: transparent;
-    border: 1.5px solid #c2410c;
+    border: 1.5px solid var(--patudo-terracota);
     border-radius: .3rem;
     font-size: .75rem;
 }
 
 .animal-check.checked {
     color: #fff;
-    background: #c2410c;
+    background: var(--patudo-terracota);
 }
 
 .booking-empty {
@@ -1081,7 +941,7 @@ onMounted(() => {
 }
 
 .booking-input:focus {
-    border-color: #c2410c;
+    border-color: var(--patudo-terracota);
     box-shadow: 0 0 0 .16rem rgba(194, 65, 12, .16);
 }
 
@@ -1120,8 +980,8 @@ onMounted(() => {
 .petsitter-avatar {
     width: 48px;
     height: 48px;
-    color: #c2410c;
-    border: 1px solid #2e1d14;
+    color: var(--patudo-terracota);
+    border: 1px solid var(--patudo-castanhoDark);
     border-radius: 50%;
 }
 
@@ -1187,25 +1047,6 @@ onMounted(() => {
     font-weight: 800;
 }
 
-.booking-submit {
-    padding: .75rem 1rem;
-    color: #fff;
-    background: #c9450b;
-    border: 0;
-    border-radius: 999px;
-    font-size: .88rem;
-    font-weight: 800;
-}
-
-.booking-submit:hover:not(:disabled) {
-    background: #e75a13;
-}
-
-.booking-submit:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
 .summary-note {
     max-width: 220px;
     margin: .8rem auto 0;
@@ -1266,4 +1107,3 @@ onMounted(() => {
     }
 }
 </style>
-
