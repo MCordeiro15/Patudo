@@ -78,12 +78,14 @@ class UserController extends Controller
         Gate::authorize('update', $user);
 
         $data = $request->validate([
-            'name' => ['sometimes', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u', 'unique:users,name,'.$user->id],
+            'name' => ['sometimes', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'email' => 'sometimes|email|unique:users,email,'.$user->id,
-            'phone' => 'nullable|string|max:20',
+            'phone' => 'nullable|string|max:20|unique:users,phone,'.$user->id,
             'location' => 'nullable|string|max:255',
             'about' => 'nullable|string|max:1000',
             'avatar' => 'nullable|image|max:2048',
+        ], [
+            'phone.unique' => 'Este número de telefone já está em utilização.',
         ]);
 
         // Limpar o phone para apenas 9 dígitos numéricos

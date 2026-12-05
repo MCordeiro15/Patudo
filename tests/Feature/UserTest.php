@@ -120,3 +120,29 @@ test('admin can suspend a user', function () {
         'account_status' => 'suspended',
     ]);
 });
+
+test('user can update their profile with an existing name', function () {
+    $user = User::factory()->create(['name' => 'Ana Silva']);
+    User::factory()->create(['name' => 'Sofia Mendes']);
+
+    $this->actingAs($user)->putJson("/api/users/{$user->id}", [
+        'name' => 'Sofia Mendes',
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Sofia Mendes');
+});
+
+test('user cannot update their profile with another users phone', function () {
+    $user = User::factory()->create(['phone' => '912345678']);
+    $otherUser = User::factory()->create(['phone' => '923456789']);
+
+    $this->actingAs($user)->putJson("/api/users/{$user->id}", [
+        'phone' => '923456789',
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('phone')
+        ->assertJsonPath(
+            'errors.phone.0',
+            'Este número de telefone já está em utilização.'
+        );
+});
