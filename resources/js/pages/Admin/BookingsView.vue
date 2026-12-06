@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, Search, X } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
-import logoPatudo from '@/../../assets/logoPatudo.svg';
+import { adminApiFetch, useAdminPage } from '@/composables/useAdminPage';
+import AdminSidebar from '@/components/AdminSidebar.vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 
 type BookingStatus =
     | 'pending'
@@ -75,19 +77,6 @@ interface AdminBooking {
     sitterAvatar?: string | null;
 }
 
-interface AdminNavItem {
-    label: string;
-    href: string;
-    badge?: number;
-    active?: boolean;
-}
-
-interface AdminCountsProps {
-    pending_petsitters?: number;
-    open_reports?: number;
-    open_support?: number;
-}
-
 interface PaginationMeta {
     current_page: number;
     last_page: number;
@@ -95,25 +84,6 @@ interface PaginationMeta {
     total: number;
     from: number | null;
     to: number | null;
-}
-
-function getXsrf(): string {
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-function apiFetch(url: string, options: RequestInit = {}) {
-    return fetch(url, {
-        credentials: 'same-origin',
-        ...options,
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': getXsrf(),
-            ...options.headers,
-        },
-    });
 }
 
 function parseDate(iso?: string): Date | null {
@@ -150,37 +120,7 @@ const pageSize = 8;
 const meta = ref<PaginationMeta>({ current_page: 1, last_page: 1, per_page: pageSize, total: 0, from: null, to: null });
 const loading = ref(false);
 
-const adminCounts = computed(
-    () => (inertiaPage.props as { adminCounts?: AdminCountsProps }).adminCounts,
-);
-
-const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
-const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
-const adminAvatar = computed(
-    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
-);
-
-const navItems = computed<AdminNavItem[]>(() => [
-    { label: 'Utilizadores', href: '/admin/users' },
-    {
-        label: 'Verificações',
-        href: '/admin/petsitters/pending',
-        badge: adminCounts.value?.pending_petsitters,
-    },
-    { label: 'Reservas', href: '/admin/bookings', active: true },
-    { label: 'Avaliações', href: '/admin/reviews' },
-    {
-        label: 'Denúncias',
-        href: '/admin/reports',
-        badge: adminCounts.value?.open_reports,
-    },
-    {
-        label: 'Suporte',
-        href: '/admin/support',
-        badge: adminCounts.value?.open_support,
-    },
-    { label: 'Definições', href: '/admin/settings' },
-]);
+const { navigation, adminName, adminAvatar, logout } = useAdminPage('/admin/bookings');
 
 const filterTabs: FilterTab[] = [
     'Todas',
@@ -257,7 +197,7 @@ const loadBookings = async () => {
             params.set('search', search);
         }
 
-        const res = await apiFetch(`/api/admin/bookings?${params.toString()}`);
+        const res = await adminApiFetch(`/api/admin/bookings?${params.toString()}`);
         const text = await res.text();
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -342,10 +282,6 @@ function viewBooking(id: number) {
     router.visit(`/admin/bookings/${id}${query ? `?${query}` : ''}`);
 }
 
-function logout() {
-    router.post('/logout');
-}
-
 function statusBadgeClass(status: BookingStatus) {
     switch (status) {
         case 'approved':
@@ -390,56 +326,10 @@ const paginatedBookings = computed(() => filteredBookings.value);
     <Head title="Reservas — Administração" />
 
     <div class="patudo-page-shell patudo-admin-shell">
-        <aside class="patudo-navbar" aria-label="Menu de administração">
-            <Link
-                class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2"
-                href="/"
-            >
-                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
-                <span>Patudo</span>
-            </Link>
-
-            <div class="navbar-section-title">Administração</div>
-
-            <nav class="navbar-nav">
-                <Link
-                    v-for="item in navItems"
-                    :key="item.href"
-                    :href="item.href"
-                    class="navbar-link"
-                    :class="{ active: item.active }"
-                    :aria-current="item.active ? 'page' : undefined"
-                >
-                    <span>{{ item.label }}</span>
-                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
-                </Link>
-            </nav>
-
-            <div class="navbar-footer">
-                <button
-                    type="button"
-                    class="navbar-link logout w-100 border-0 bg-transparent text-start"
-                    @click="logout"
-                >
-                    Terminar sessão
-                </button>
-            </div>
-        </aside>
+        <AdminSidebar :items="navigation" active-href="/admin/bookings" :on-logout="logout" />
 
         <main class="admin-main patudo-content">
-            <header class="main-header">
-                <h1>Reservas</h1>
-                <div class="admin-chip">
-                    <span>{{ adminName }}</span>
-                    <img
-                        v-if="adminAvatar"
-                        :src="adminAvatar"
-                        :alt="adminName"
-                        class="admin-avatar"
-                    />
-                    <span v-else class="admin-avatar" aria-hidden="true"></span>
-                </div>
-            </header>
+            <AdminPageHeader title="Reservas" :admin-name="adminName" :admin-avatar="adminAvatar" />
 
             <section class="toolbar" aria-label="Pesquisa e filtros">
                 <label class="search-field">

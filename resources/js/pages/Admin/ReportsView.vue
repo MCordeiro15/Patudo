@@ -1,11 +1,13 @@
 <!-- Página do administrador para analisar denúncias: lista à esquerda e detalhe à direita (dados de /api/admin/reports). -->
 <!-- Admin page to review reports: list on the left and details on the right (data from /api/admin/reports). -->
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { ChevronRight, Search, X } from '@lucide/vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
-import logoPatudo from '../../../../assets/logoPatudo.svg';
+import { adminApiFetch, useAdminPage } from '@/composables/useAdminPage';
+import AdminSidebar from '@/components/AdminSidebar.vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 
 type ReportStatus = 'open' | 'in_progress' | 'closed' | 'archived';
 type ReportTab = 'open' | 'in_progress' | 'closed';
@@ -53,25 +55,6 @@ interface ReportDetails extends Omit<AdminReport, 'reported_user'> {
 }
 
 // ---------- API ----------
-function getXsrf(): string {
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-function apiFetch(url: string, options: RequestInit = {}) {
-    return fetch(url, {
-        credentials: 'same-origin',
-        ...options,
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': getXsrf(),
-            ...options.headers,
-        },
-    });
-}
-
 // mensagem de erro devolvida pela API (ou a mensagem por omissão)
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
     const payload: { message?: string } | null = await response.json().catch(() => null);
@@ -81,32 +64,14 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
 // POST com cookie CSRF; devolve um erro com a mensagem da API quando falha
 async function postJson(url: string, body: Record<string, unknown>) {
     await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-    const response = await apiFetch(url, { method: 'POST', body: JSON.stringify(body) });
+    const response = await adminApiFetch(url, { method: 'POST', body: JSON.stringify(body) });
     if (!response.ok) throw new Error(await readErrorMessage(response, 'Não foi possível concluir a ação'));
 }
 
 // ---------- Sidebar ----------
 const inertiaPage = usePage();
 
-const menu = computed(() => [
-    { label: 'Utilizadores', href: '/admin/users' },
-    { label: 'Verificações', href: '/admin/petsitters/pending', badge: inertiaPage.props.adminCounts?.pending_petsitters },
-    { label: 'Reservas', href: '/admin/bookings' },
-    { label: 'Avaliações', href: '/admin/reviews' },
-    { label: 'Denúncias', href: '/admin/reports', badge: inertiaPage.props.adminCounts?.open_reports, active: true },
-    { label: 'Suporte', href: '/admin/support', badge: inertiaPage.props.adminCounts?.open_support },
-    { label: 'Definições', href: '/admin/settings' },
-]);
-
-const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
-const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
-const adminAvatar = computed(
-    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
-);
-
-const logout = () => {
-    router.post('/logout');
-};
+const { navigation, adminName, adminAvatar, logout } = useAdminPage('/admin/reports');
 
 // ---------- Estado da página ----------
 const statusLabels: Record<ReportStatus, string> = {
@@ -211,7 +176,7 @@ const resolvedThisWeek = computed(
 // GET /api/admin/reports (a API junta "open" e "in_progress" no separador "open")
 const fetchReports = async (apiTab: 'open' | 'closed'): Promise<AdminReport[]> => {
     const params = new URLSearchParams({ tab: apiTab, per_page: '100' });
-    const response = await apiFetch(`/api/admin/reports?${params}`);
+    const response = await adminApiFetch(`/api/admin/reports?${params}`);
     if (!response.ok) throw new Error(`Erro ${response.status}`);
     const json: { data: AdminReport[] } = await response.json();
     return json.data;
@@ -259,7 +224,7 @@ const selectReport = async (report: AdminReport) => {
     resetActionForms();
 
     try {
-        const response = await apiFetch(`/api/admin/reports/${report.id}`);
+        const response = await adminApiFetch(`/api/admin/reports/${report.id}`);
         if (!response.ok) throw new Error(await readErrorMessage(response, 'Não foi possível carregar os detalhes'));
         const json: { data: ReportDetails } = await response.json();
         if (current === detailsRequestId) details.value = json.data;
@@ -406,44 +371,10 @@ onMounted(() => {
     <Head title="Denúncias — Administração" />
 
     <div class="patudo-page-shell patudo-admin-shell">
-        <aside class="patudo-navbar" aria-label="Menu de administração">
-            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
-                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
-                <span>Patudo</span>
-            </Link>
-
-            <div class="navbar-section-title">Administração</div>
-
-            <nav class="navbar-nav">
-                <Link
-                    v-for="item in menu"
-                    :key="item.href"
-                    :href="item.href"
-                    class="navbar-link"
-                    :class="{ active: item.active }"
-                    :aria-current="item.active ? 'page' : undefined"
-                >
-                    <span>{{ item.label }}</span>
-                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
-                </Link>
-            </nav>
-
-            <div class="navbar-footer">
-                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="logout">
-                    Terminar sessão
-                </button>
-            </div>
-        </aside>
+        <AdminSidebar :items="navigation" active-href="/admin/reports" :on-logout="logout" />
 
         <main class="patudo-content admin-main">
-            <header class="main-header">
-                <h1>Denúncias</h1>
-                <div class="admin-chip">
-                    <span>{{ adminName }}</span>
-                    <img v-if="adminAvatar" :src="adminAvatar" :alt="adminName" class="admin-avatar" />
-                    <span v-else class="admin-avatar" aria-hidden="true"></span>
-                </div>
-            </header>
+            <AdminPageHeader title="Denúncias" :admin-name="adminName" :admin-avatar="adminAvatar" />
 
             <!-- Separadores e pesquisa -->
             <div class="toolbar">

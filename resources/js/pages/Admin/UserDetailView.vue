@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { Check, ChevronLeft, Clock, SendHorizontal, X } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import logoPatudo from '@/../../assets/logoPatudo.svg';
+import { useAdminPage } from '@/composables/useAdminPage';
+import AdminSidebar from '@/components/AdminSidebar.vue';
 
 type AccountStatus = 'active' | 'pending' | 'suspended' | 'banned';
 type UserType = 'owner' | 'petsitter' | 'admin';
@@ -90,11 +91,7 @@ interface ApiError {
 const props = defineProps<{ userId: number }>();
 const page = usePage();
 
-const adminUser = computed(() => page.props.auth?.user ?? null);
-const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
-const adminAvatar = computed(
-    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
-);
+const { navigation, adminName, adminAvatar, logout } = useAdminPage('/admin/users');
 
 const user = ref<AdminUser | null>(null);
 const notes = ref<UserNote[]>([]);
@@ -109,17 +106,6 @@ const actionError = ref('');
 const actionForm = reactive({ duration_days: 7, reason: '', message: '', note: '' });
 let requestId = 0;
 
-// `badge` é a chave em `adminCounts` (props partilhadas do Inertia); o número só aparece se for maior que 0.
-const navigation: { label: string; href: string; badge?: string }[] = [
-    { label: 'Utilizadores', href: '/admin/users' },
-    { label: 'Verificações', href: '/admin/petsitters/pending', badge: 'pending_petsitters' },
-    { label: 'Reservas', href: '/admin/bookings' },
-    { label: 'Avaliações', href: '/admin/reviews' },
-    { label: 'Denúncias', href: '/admin/reports', badge: 'open_reports' },
-    { label: 'Suporte', href: '/admin/support', badge: 'open_support' },
-    { label: 'Definições', href: '/admin/settings' },
-];
-
 const typeLabels: Record<UserType, string> = { owner: 'Dono', petsitter: 'Cuidador', admin: 'Administrador' };
 const statusLabels: Record<AccountStatus, string> = { active: 'Ativo', pending: 'Pendente', suspended: 'Suspenso', banned: 'Banido' };
 const reviewStatusLabels: Record<ReviewStatus, string> = { published: 'Publicada', flagged: 'Sinalizada', removed: 'Removida' };
@@ -133,9 +119,6 @@ const fields: { key: 'reason' | 'message' | 'note'; label: string; rows: number;
     { key: 'note', label: 'Nota interna (opcional)', rows: 2, max: 5000, hide: 'warning' },
 ];
 
-const isCurrentPage = (href: string) => page.url.startsWith(href);
-const menuCounts = computed(() => (page.props.adminCounts ?? {}) as Record<string, number>);
-const badgeCount = (key?: string) => (key ? (menuCounts.value[key] ?? 0) : 0);
 const usersReturnUrl = computed(() => {
     const currentParams = new URL(page.url, 'http://localhost').searchParams;
     const params = new URLSearchParams();
@@ -316,34 +299,7 @@ onUnmounted(() => { requestId++; });
     <Head :title="user ? `Utilizador · ${user.name}` : 'Detalhe do utilizador'" />
 
     <div class="admin-shell patudo-page-shell patudo-admin-shell">
-        <aside class="patudo-navbar" aria-label="Menu de administração">
-            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
-                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
-                <span>Patudo</span>
-            </Link>
-
-            <div class="navbar-section-title">Administração</div>
-
-            <nav class="navbar-nav">
-                <Link
-                    v-for="item in navigation"
-                    :key="item.href"
-                    :href="item.href"
-                    class="navbar-link"
-                    :class="{ active: isCurrentPage(item.href) }"
-                    :aria-current="isCurrentPage(item.href) ? 'page' : undefined"
-                >
-                    <span>{{ item.label }}</span>
-                    <span v-if="badgeCount(item.badge) > 0" class="navbar-badge">{{ badgeCount(item.badge) }}</span>
-                </Link>
-            </nav>
-
-            <div class="navbar-footer">
-                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="router.post('/logout')">
-                    Terminar sessão
-                </button>
-            </div>
-        </aside>
+        <AdminSidebar :items="navigation" active-href="/admin/users" :on-logout="logout" />
 
         <main class="admin-main patudo-content">
             <header class="top-bar">

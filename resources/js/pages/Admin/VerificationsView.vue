@@ -5,12 +5,14 @@
     PLACEHOLDER FOR TESTING: this front-end only exists to test the verifications backend in the browser.
 -->
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { ChevronRight, FileText, Search, X } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
-import logoPatudo from '@/../../assets/logoPatudo.svg';
 import ModalRejectVerification from '@/pages/Modals/ModalRejectVerification.vue';
 import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
+import { adminApiFetch, useAdminPage } from '@/composables/useAdminPage';
+import AdminSidebar from '@/components/AdminSidebar.vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 
 type Status = 'pending' | 'approved' | 'rejected';
 
@@ -45,51 +47,8 @@ type Candidate = {
     applications_remaining?: number;
 };
 
-function getXsrf(): string {
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-function apiFetch(url: string, options: RequestInit = {}) {
-    return fetch(url, {
-        credentials: 'same-origin',
-        ...options,
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': getXsrf(),
-            ...options.headers,
-        },
-    });
-}
-
 const inertiaPage = usePage();
-
-const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
-const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
-const adminAvatar = computed(
-    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
-);
-
-const menu = computed(() => [
-    { label: 'Utilizadores', href: '/admin/users' },
-    {
-        label: 'Verificações',
-        href: '/admin/petsitters/pending',
-        badge: inertiaPage.props.adminCounts?.pending_petsitters,
-        active: true,
-    },
-    { label: 'Reservas', href: '/admin/bookings' },
-    { label: 'Avaliações', href: '/admin/reviews' },
-    { label: 'Denúncias', href: '/admin/reports', badge: inertiaPage.props.adminCounts?.open_reports },
-    { label: 'Suporte', href: '/admin/support', badge: inertiaPage.props.adminCounts?.open_support },
-    { label: 'Definições', href: '/admin/settings' },
-]);
-
-const logout = () => {
-    router.post('/logout');
-};
+const { navigation, adminName, adminAvatar, logout } = useAdminPage('/admin/petsitters/pending');
 
 const tabs: { key: Status; label: string }[] = [
     { key: 'pending', label: 'Pendentes' },
@@ -167,7 +126,7 @@ const load = async () => {
     loading.value = true;
     loadError.value = '';
     try {
-        const res = await apiFetch(`/api/petsitters?approval_status=${tab.value}`);
+        const res = await adminApiFetch(`/api/petsitters?approval_status=${tab.value}`);
         if (!res.ok) throw new Error(`erro ${res.status}`);
         const data = await res.json();
         candidates.value = data.data ?? data;
@@ -222,7 +181,7 @@ const openDocument = async (doc: ApplicationDocument) => {
     const win = window.open('', '_blank');
 
     try {
-        const res = await apiFetch(doc.url, { headers: { Accept: '*/*' } });
+        const res = await adminApiFetch(doc.url, { headers: { Accept: '*/*' } });
         if (!res.ok) {
             win?.close();
             docError.value = res.status === 404 ? 'O documento não foi encontrado.' : `Não foi possível abrir o documento (erro ${res.status}).`;
@@ -249,7 +208,7 @@ const act = async (action: 'approve' | 'reject' | 'request-info', body?: object)
 
     try {
         await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-        const res = await apiFetch(`/api/petsitters/${current.user_id}/${action}`, {
+        const res = await adminApiFetch(`/api/petsitters/${current.user_id}/${action}`, {
             method: 'POST',
             body: body ? JSON.stringify(body) : undefined,
         });
@@ -308,54 +267,15 @@ onMounted(() => {
     <Head title="Verificações" />
 
     <div class="admin-shell patudo-page-shell patudo-admin-shell">
-        <aside class="patudo-navbar" aria-label="Menu de administração">
-            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
-                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
-                <span>Patudo</span>
-            </Link>
-
-            <div class="navbar-section-title">Administração</div>
-
-            <nav class="navbar-nav">
-                <Link
-                    v-for="item in menu"
-                    :key="item.href"
-                    :href="item.href"
-                    class="navbar-link"
-                    :class="{ active: item.active }"
-                    :aria-current="item.active ? 'page' : undefined"
-                >
-                    <span>{{ item.label }}</span>
-                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
-                </Link>
-            </nav>
-
-            <div class="navbar-footer">
-                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="logout">
-                    Terminar sessão
-                </button>
-            </div>
-        </aside>
+        <AdminSidebar :items="navigation" active-href="/admin/petsitters/pending" :on-logout="logout" />
 
         <main class="admin-main patudo-content">
-            <header class="main-header">
-                <div>
-                    <h1>Verificações</h1>
-                    <p class="subtitle">
-                        {{ pendingCount }} {{ pendingCount === 1 ? 'cuidador' : 'cuidadores' }} à espera de aprovação
-                    </p>
-                </div>
-                <div class="admin-chip">
-                    <span>{{ adminName }}</span>
-                    <img
-                        v-if="adminAvatar"
-                        :src="adminAvatar"
-                        :alt="adminName"
-                        class="admin-avatar"
-                    />
-                    <span v-else class="admin-avatar" aria-hidden="true"></span>
-                </div>
-            </header>
+            <AdminPageHeader
+                title="Verificações"
+                :subtitle="`${pendingCount} ${pendingCount === 1 ? 'cuidador' : 'cuidadores'} à espera de aprovação`"
+                :admin-name="adminName"
+                :admin-avatar="adminAvatar"
+            />
 
             <!-- Separadores e pesquisa -->
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">

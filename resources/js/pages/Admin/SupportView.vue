@@ -1,11 +1,13 @@
 <!-- Página do administrador para responder aos pedidos de ajuda (dados de /api/admin/support-tickets). -->
 <!-- Admin page to answer help requests (data from /api/admin/support-tickets). -->
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { ChevronRight, Search, X } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
-import logoPatudo from '../../../../assets/logoPatudo.svg';
+import { adminApiFetch, useAdminPage } from '@/composables/useAdminPage';
+import AdminSidebar from '@/components/AdminSidebar.vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 
 type Status = 'open' | 'in_progress' | 'archived' | 'closed';
 type Tab = 'open' | 'archived' | 'closed';
@@ -63,25 +65,6 @@ interface ApiTicket {
 }
 
 // ---------- API ----------
-function getXsrf(): string {
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-function apiFetch(url: string, options: RequestInit = {}) {
-    return fetch(url, {
-        credentials: 'same-origin',
-        ...options,
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': getXsrf(),
-            ...options.headers,
-        },
-    });
-}
-
 // "há 2 h" (lista) e "há 2 horas" (detalhe)
 function ago(iso: string, long: boolean): string {
     const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
@@ -136,21 +119,7 @@ const error = ref('');
 const inertiaPage = usePage();
 const listParams = getAdminListParams('/admin/support', inertiaPage.url);
 
-const menu = computed(() => [
-    { label: 'Utilizadores', href: '/admin/users' },
-    { label: 'Verificações', href: '/admin/petsitters/pending', badge: inertiaPage.props.adminCounts?.pending_petsitters },
-    { label: 'Reservas', href: '/admin/bookings' },
-    { label: 'Avaliações', href: '/admin/reviews' },
-    { label: 'Denúncias', href: '/admin/reports', badge: inertiaPage.props.adminCounts?.open_reports },
-    { label: 'Suporte', href: '/admin/support', active: true, badge: inertiaPage.props.adminCounts?.open_support },
-    { label: 'Definições', href: '/admin/settings' },
-]);
-
-const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
-const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
-const adminAvatar = computed(
-    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
-);
+const { navigation, adminName, adminAvatar, logout } = useAdminPage('/admin/support');
 
 const tabs: { key: Tab; label: string }[] = [
     { key: 'open', label: 'Abertos' },
@@ -194,7 +163,7 @@ async function loadList(keepSelection = false, silent = false) {
     try {
         const params = new URLSearchParams({ tab: tab.value, per_page: '50' });
         if (search.value.trim()) params.set('search', search.value.trim());
-        const res = await apiFetch(`/api/admin/support-tickets?${params}`);
+        const res = await adminApiFetch(`/api/admin/support-tickets?${params}`);
         if (!res.ok) throw new Error();
         const json = await res.json();
         tickets.value = (json.data as ApiTicket[]).map(toTicket);
@@ -217,7 +186,7 @@ async function loadList(keepSelection = false, silent = false) {
 
 // GET /api/admin/support-tickets/{id} (utilizador, responsável e conversa)
 async function loadDetail(id: number) {
-    const res = await apiFetch(`/api/admin/support-tickets/${id}`);
+    const res = await adminApiFetch(`/api/admin/support-tickets/${id}`);
     if (!res.ok) throw new Error();
     detail.value = toTicket((await res.json()).data as ApiTicket);
 }
@@ -259,7 +228,7 @@ async function ticketAction(url: string, body?: object): Promise<boolean> {
     error.value = '';
     try {
         await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-        const res = await apiFetch(url, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
+        const res = await adminApiFetch(url, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
         if (!res.ok) {
             const json = await res.json().catch(() => ({}));
             throw new Error(json.message);
@@ -340,56 +309,16 @@ onBeforeUnmount(() => {
     document.removeEventListener('visibilitychange', onVisibilityChange);
 });
 
-const logout = () => router.post('/logout');
 </script>
 
 <template>
     <Head title="Suporte" />
 
     <div class="patudo-page-shell patudo-admin-shell">
-        <aside class="patudo-navbar" aria-label="Menu de administração">
-            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
-                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
-                <span>Patudo</span>
-            </Link>
-
-            <div class="navbar-section-title">Administração</div>
-
-            <nav class="navbar-nav">
-                <Link
-                    v-for="item in menu"
-                    :key="item.href"
-                    :href="item.href"
-                    class="navbar-link"
-                    :class="{ active: item.active }"
-                    :aria-current="item.active ? 'page' : undefined"
-                >
-                    <span>{{ item.label }}</span>
-                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
-                </Link>
-            </nav>
-
-            <div class="navbar-footer">
-                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="logout">
-                    Terminar sessão
-                </button>
-            </div>
-        </aside>
+        <AdminSidebar :items="navigation" active-href="/admin/support" :on-logout="logout" />
 
         <main class="patudo-content admin-main">
-            <header class="main-header">
-                <h1>Suporte</h1>
-                <div class="admin-chip">
-                    <span>{{ adminName }}</span>
-                    <img
-                        v-if="adminAvatar"
-                        :src="adminAvatar"
-                        :alt="adminName"
-                        class="admin-avatar"
-                    />
-                    <span v-else class="admin-avatar" aria-hidden="true"></span>
-                </div>
-            </header>
+            <AdminPageHeader title="Suporte" :admin-name="adminName" :admin-avatar="adminAvatar" />
 
             <div class="toolbar">
                 <label class="search-field">
