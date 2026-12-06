@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Search, X } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
-import logoPatudo from '@/../../assets/logoPatudo.svg';
+import { adminApiFetch, useAdminPage } from '@/composables/useAdminPage';
+import AdminSidebar from '@/components/AdminSidebar.vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 
 type AccountStatus = 'active' | 'pending' | 'suspended' | 'banned';
 type UserType = 'owner' | 'petsitter' | 'admin';
@@ -27,18 +29,6 @@ interface PaginationMeta {
     from: number | null;
     to: number | null;
 }
-
-// ---------- Constantes ----------
-// `badge` é a chave em `adminCounts` (props partilhadas do Inertia). O número só aparece se for maior que 0.
-const navigation: { label: string; href: string; badge?: string }[] = [
-    { label: 'Utilizadores', href: '/admin/users' },
-    { label: 'Verificações', href: '/admin/petsitters/pending', badge: 'pending_petsitters' },
-    { label: 'Reservas', href: '/admin/bookings' },
-    { label: 'Avaliações', href: '/admin/reviews' },
-    { label: 'Denúncias', href: '/admin/reports', badge: 'open_reports' },
-    { label: 'Suporte', href: '/admin/support', badge: 'open_support' },
-    { label: 'Definições', href: '/admin/settings' },
-];
 
 const typeFilters: { label: string; value: UserType | '' }[] = [
     { label: 'Todos', value: '' },
@@ -64,13 +54,7 @@ const errorMessage = (error: unknown, fallback: string) => (error instanceof Err
 
 /** GET à API. Lança um Error com a mensagem da API. */
 async function api<T>(url: string): Promise<T> {
-    const response = await fetch(url, {
-        credentials: 'same-origin',
-        headers: {
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-        },
-    });
+    const response = await adminApiFetch(url);
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
         throw new Error(payload.message ?? 'Não foi possível concluir o pedido.');
@@ -80,15 +64,7 @@ async function api<T>(url: string): Promise<T> {
 
 // ---------- Lista ----------
 const page = usePage();
-const isActive = (href: string) => page.url.startsWith(href);
-const counts = computed(() => (page.props.adminCounts ?? {}) as Record<string, number>);
-const badgeCount = (key?: string) => (key ? (counts.value[key] ?? 0) : 0);
-
-const adminUser = computed(() => page.props.auth?.user ?? null);
-const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
-const adminAvatar = computed(
-    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
-);
+const { navigation, adminName, adminAvatar, logout } = useAdminPage('/admin/users');
 
 const users = ref<AdminUser[]>([]);
 const meta = ref<PaginationMeta>({ current_page: 1, last_page: 1, per_page: 8, total: 0, from: null, to: null });
@@ -185,49 +161,10 @@ onUnmounted(() => clearTimeout(searchTimer));
     <Head title="Utilizadores" />
 
     <div class="admin-shell patudo-page-shell patudo-admin-shell">
-        <aside class="patudo-navbar" aria-label="Menu de administração">
-            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
-                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
-                <span>Patudo</span>
-            </Link>
-
-            <div class="navbar-section-title">Administração</div>
-
-            <nav class="navbar-nav">
-                <Link
-                    v-for="item in navigation"
-                    :key="item.href"
-                    :href="item.href"
-                    class="navbar-link"
-                    :class="{ active: isActive(item.href) }"
-                    :aria-current="isActive(item.href) ? 'page' : undefined"
-                >
-                    <span>{{ item.label }}</span>
-                    <span v-if="badgeCount(item.badge) > 0" class="navbar-badge">{{ badgeCount(item.badge) }}</span>
-                </Link>
-            </nav>
-
-            <div class="navbar-footer">
-                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="router.post('/logout')">
-                    Terminar sessão
-                </button>
-            </div>
-        </aside>
+        <AdminSidebar :items="navigation" active-href="/admin/users" :on-logout="logout" />
 
         <main class="admin-main patudo-content">
-            <header class="main-header">
-                <h1>Utilizadores</h1>
-                <div class="admin-chip">
-                    <span>{{ adminName }}</span>
-                    <img
-                        v-if="adminAvatar"
-                        :src="adminAvatar"
-                        :alt="adminName"
-                        class="admin-avatar"
-                    />
-                    <span v-else class="admin-avatar" aria-hidden="true"></span>
-                </div>
-            </header>
+            <AdminPageHeader title="Utilizadores" :admin-name="adminName" :admin-avatar="adminAvatar" />
 
             <section class="toolbar" aria-label="Pesquisa e filtros">
                 <label class="search-field">
