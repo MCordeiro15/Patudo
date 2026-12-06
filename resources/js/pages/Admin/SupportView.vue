@@ -1,7 +1,7 @@
 <!-- Página do administrador para responder aos pedidos de ajuda (dados de /api/admin/support-tickets). -->
 <!-- Admin page to answer help requests (data from /api/admin/support-tickets). -->
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ChevronRight, Search, X } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';

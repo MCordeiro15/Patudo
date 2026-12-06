@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, Search, X } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';

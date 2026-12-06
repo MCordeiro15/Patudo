@@ -1,7 +1,7 @@
 <!-- Página do administrador para analisar denúncias: lista à esquerda e detalhe à direita (dados de /api/admin/reports). -->
 <!-- Admin page to review reports: list on the left and details on the right (data from /api/admin/reports). -->
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronRight, Search, X } from '@lucide/vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
