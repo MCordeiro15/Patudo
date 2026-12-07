@@ -1,11 +1,13 @@
 <!-- Página do administrador para moderar avaliações: lista com filtros, pesquisa, paginação, publicar e remover. -->
 <!-- Admin page to moderate reviews: list with filters, search, pagination, publish and remove. -->
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { Check, ChevronLeft, ChevronRight, Flag, Search, X } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { getAdminListParams, saveAdminListParams } from '@/composables/useAdminListState';
-import logoPatudo from '../../../../assets/logoPatudo.svg';
+import { adminApiFetch, useAdminPage } from '@/composables/useAdminPage';
+import AdminSidebar from '@/components/AdminSidebar.vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 
 type ReviewStatus = 'published' | 'flagged' | 'removed';
 type StatusFilter = 'all' | ReviewStatus;
@@ -31,47 +33,8 @@ interface PageMeta {
 }
 
 // ---------- API ----------
-function getXsrf(): string {
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-function apiFetch(url: string, options: RequestInit = {}) {
-    return fetch(url, {
-        credentials: 'same-origin',
-        ...options,
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': getXsrf(),
-            ...options.headers,
-        },
-    });
-}
-
-// ---------- Sidebar ----------
 const inertiaPage = usePage();
-
-const menu = computed(() => [
-    { label: 'Utilizadores', href: '/admin/users' },
-    { label: 'Verificações', href: '/admin/petsitters/pending', badge: inertiaPage.props.adminCounts?.pending_petsitters },
-    { label: 'Reservas', href: '/admin/bookings' },
-    { label: 'Avaliações', href: '/admin/reviews', active: true },
-    { label: 'Denúncias', href: '/admin/reports', badge: inertiaPage.props.adminCounts?.open_reports },
-    { label: 'Suporte', href: '/admin/support', badge: inertiaPage.props.adminCounts?.open_support },
-    { label: 'Definições', href: '/admin/settings' },
-]);
-
-const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
-const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
-const adminAvatar = computed(
-    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
-);
-
-const logout = () => {
-    router.post('/logout');
-};
+const { navigation, adminName, adminAvatar, logout } = useAdminPage('/admin/reviews');
 
 // ---------- Estado da página ----------
 const statusLabels: Record<ReviewStatus, string> = {
@@ -123,7 +86,7 @@ const loadReviews = async () => {
     if (search.value.trim()) params.set('search', search.value.trim());
 
     try {
-        const res = await apiFetch(`/api/admin/reviews?${params}`);
+        const res = await adminApiFetch(`/api/admin/reviews?${params}`);
         if (!res.ok) throw new Error(`Erro ${res.status}`);
         const json: { data: AdminReview[]; meta: PageMeta } = await res.json();
         if (current !== requestId) return;
@@ -177,7 +140,7 @@ const moderate = async (review: AdminReview, action: 'publish' | 'remove') => {
     error.value = '';
     try {
         await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-        const res = await apiFetch(`/api/admin/reviews/${review.id}/${action}`, { method: 'POST' });
+        const res = await adminApiFetch(`/api/admin/reviews/${review.id}/${action}`, { method: 'POST' });
         if (!res.ok) {
             error.value = `Não foi possível ${action === 'publish' ? 'publicar' : 'remover'} a avaliação (erro ${res.status}).`;
             return;
@@ -227,49 +190,10 @@ onBeforeUnmount(() => {
     <Head title="Avaliações — Administração" />
 
     <div class="patudo-page-shell patudo-admin-shell">
-        <aside class="patudo-navbar" aria-label="Menu de administração">
-            <Link class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2" href="/">
-                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
-                <span>Patudo</span>
-            </Link>
-
-            <div class="navbar-section-title">Administração</div>
-
-            <nav class="navbar-nav">
-                <Link
-                    v-for="item in menu"
-                    :key="item.href"
-                    :href="item.href"
-                    class="navbar-link"
-                    :class="{ active: item.active }"
-                    :aria-current="item.active ? 'page' : undefined"
-                >
-                    <span>{{ item.label }}</span>
-                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
-                </Link>
-            </nav>
-
-            <div class="navbar-footer">
-                <button type="button" class="navbar-link logout w-100 border-0 bg-transparent text-start" @click="logout">
-                    Terminar sessão
-                </button>
-            </div>
-        </aside>
+        <AdminSidebar :items="navigation" active-href="/admin/reviews" :on-logout="logout" />
 
         <main class="admin-main patudo-content">
-            <header class="main-header">
-                <h1>Avaliações</h1>
-                <div class="admin-chip">
-                    <span>{{ adminName }}</span>
-                    <img
-                        v-if="adminAvatar"
-                        :src="adminAvatar"
-                        :alt="adminName"
-                        class="admin-avatar"
-                    />
-                    <span v-else class="admin-avatar" aria-hidden="true"></span>
-                </div>
-            </header>
+            <AdminPageHeader title="Avaliações" :admin-name="adminName" :admin-avatar="adminAvatar" />
 
             <!-- Pesquisa e filtros -->
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">

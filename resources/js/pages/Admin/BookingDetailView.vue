@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { ChevronLeft, CircleCheck, CircleX, Clock } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
-import logoPatudo from '@/../../assets/logoPatudo.svg';
+import { adminApiFetch, useAdminPage } from '@/composables/useAdminPage';
+import AdminSidebar from '@/components/AdminSidebar.vue';
 
 type BookingStatus =
     | 'pending'
@@ -93,67 +94,8 @@ const props = defineProps<{
     bookingId: number;
 }>();
 
-function getXsrf(): string {
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-function apiFetch(url: string, options: RequestInit = {}) {
-    return fetch(url, {
-        credentials: 'same-origin',
-        ...options,
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': getXsrf(),
-            ...options.headers,
-        },
-    });
-}
-
-// contadores reais dos badges (partilhados pelo HandleInertiaRequests, só para admins)
 const inertiaPage = usePage();
-const adminCounts = computed(
-    () =>
-        (
-            inertiaPage.props as {
-                adminCounts?: {
-                    pending_petsitters?: number;
-                    open_reports?: number;
-                    open_support?: number;
-                };
-            }
-        ).adminCounts,
-);
-
-const adminUser = computed(() => inertiaPage.props.auth?.user ?? null);
-const adminName = computed(() => adminUser.value?.name ?? 'Administrador');
-const adminAvatar = computed(
-    () => adminUser.value?.avatar || adminUser.value?.avatar_url || null,
-);
-
-const navItems = computed(() => [
-    { label: 'Utilizadores', href: '/admin/users' },
-    {
-        label: 'Verificações',
-        href: '/admin/petsitters/pending',
-        badge: adminCounts.value?.pending_petsitters,
-    },
-    { label: 'Reservas', href: '/admin/bookings', active: true },
-    { label: 'Avaliações', href: '/admin/reviews' },
-    {
-        label: 'Denúncias',
-        href: '/admin/reports',
-        badge: adminCounts.value?.open_reports,
-    },
-    {
-        label: 'Suporte',
-        href: '/admin/support',
-        badge: adminCounts.value?.open_support,
-    },
-    { label: 'Definições', href: '/admin/settings' },
-]);
+const { navigation, adminName, adminAvatar, logout } = useAdminPage('/admin/bookings');
 
 const booking = ref<Booking | null>(null);
 const loading = ref(true);
@@ -483,7 +425,7 @@ const load = async () => {
     loading.value = true;
     loadError.value = '';
     try {
-        const res = await apiFetch(`/api/admin/bookings/${props.bookingId}`);
+        const res = await adminApiFetch(`/api/admin/bookings/${props.bookingId}`);
         if (!res.ok) throw new Error();
         const data = await res.json();
         booking.value = data.data ?? data;
@@ -509,7 +451,7 @@ const cancelBooking = async () => {
     actionError.value = '';
     try {
         // POST /api/admin/bookings/{id}/cancel (a rota do dono só deixa o próprio dono cancelar)
-        const res = await apiFetch(
+        const res = await adminApiFetch(
             `/api/admin/bookings/${booking.value.id}/cancel`,
             { method: 'POST' },
         );
@@ -528,10 +470,6 @@ const cancelBooking = async () => {
     }
 };
 
-const logout = () => {
-    router.post('/logout');
-};
-
 const goBack = () => {
     const query = new URL(inertiaPage.url, 'http://localhost').searchParams.toString();
     router.visit(`/admin/bookings${query ? `?${query}` : ''}`);
@@ -548,41 +486,7 @@ onMounted(() => {
     />
 
     <div class="patudo-page-shell patudo-admin-shell">
-        <aside class="patudo-navbar" aria-label="Menu de administração">
-            <Link
-                class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2"
-                href="/"
-            >
-                <img :src="logoPatudo" alt="Patudo" width="70" height="70" />
-                <span>Patudo</span>
-            </Link>
-
-            <div class="navbar-section-title">Administração</div>
-
-            <nav class="navbar-nav">
-                <Link
-                    v-for="item in navItems"
-                    :key="item.href"
-                    :href="item.href"
-                    class="navbar-link"
-                    :class="{ active: item.active }"
-                    :aria-current="item.active ? 'page' : undefined"
-                >
-                    <span>{{ item.label }}</span>
-                    <span v-if="item.badge" class="navbar-badge">{{ item.badge }}</span>
-                </Link>
-            </nav>
-
-            <div class="navbar-footer">
-                <button
-                    type="button"
-                    class="navbar-link logout w-100 border-0 bg-transparent text-start"
-                    @click="logout"
-                >
-                    Terminar sessão
-                </button>
-            </div>
-        </aside>
+        <AdminSidebar :items="navigation" active-href="/admin/bookings" :on-logout="logout" />
 
         <main class="admin-main patudo-content">
             <!-- Topo: Voltar a Reservas + Administrador -->
