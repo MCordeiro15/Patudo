@@ -1,24 +1,27 @@
 <!-- Página de perfil do utilizador. Mostra e permite editar informações pessoais. -->
 <!-- User profile page. Shows and allows editing personal information. -->
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import {
+    Check,
     CirclePlus,
     Pencil,
     Plus,
-    Save,
     Trash2,
-    UserRound, LogOut,
+    UserRound,
+    X,
 } from '@lucide/vue';
-import logoPatudo from '@/../../assets/logoPatudo.svg';
-import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
-import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
 import { computed, onMounted, ref } from 'vue';
+import PetsitterNavigation from '@/components/PetsitterNavigation.vue';
 import ModalConfirmDelete from '@/pages/Modals/ModalConfirmDelete.vue';
 import ModalEditPetsitterProfile from '@/pages/Modals/ModalEditPetsitterProfile.vue';
 import ModalEditPost from '@/pages/Modals/ModalEditPost.vue';
 import ModalNewPost from '@/pages/Modals/ModalNewPost.vue';
 import type { PetsitterProfile as PetsitterProfileType, Post } from '@/types';
+import {
+    ensureCsrfCookie,
+    petsitterApiFetch,
+} from '@/composables/usePetsitterApi';
 
 // Tipo TypeScript para PetsitterProfile.
 // TypeScript type for PetsitterProfile.
@@ -75,9 +78,15 @@ const props = defineProps<{
     isOwnProfile?: boolean;
     isAdmin?: boolean;
 }>();
-const page = usePage<{ auth: { isAdmin: boolean; user: { is_petsitter?: boolean } | null } }>();
-const viewerIsPetsitter = computed(() => page.props.auth.user?.is_petsitter === true);
-const showOwnerNavigation = computed(() => !viewerIsPetsitter.value || page.props.auth.isAdmin);
+const page = usePage<{
+    auth: { isAdmin: boolean; user: { is_petsitter?: boolean } | null };
+}>();
+const viewerIsPetsitter = computed(
+    () => page.props.auth.user?.is_petsitter === true,
+);
+const showOwnerNavigation = computed(
+    () => !viewerIsPetsitter.value || page.props.auth.isAdmin,
+);
 
 // Reactive availability days for editing
 const editingDays = ref<string[]>([]);
@@ -104,9 +113,11 @@ const canEdit = computed(() => isOwnProfile.value || isAdmin.value);
 
 // Propriedade computada que retorna os dias de disponibilidade atuais.
 // Computed property that returns the current availability days.
-const currentAvailabilityDays = computed(() => {
-    return petsitter.value?.availability_days ?? [];
-});
+const savedAvailabilityDays = ref<string[] | null>(null);
+const currentAvailabilityDays = computed(
+    () =>
+        savedAvailabilityDays.value ?? petsitter.value?.availability_days ?? [],
+);
 
 const sizeLabelMap: Record<string, string> = {
     small: 'Porte Pequeno',
@@ -264,7 +275,6 @@ const canPost = computed(
     () => isOwnProfile.value && petsitter.value?.approval_status === 'approved',
 );
 
-
 // Carrega as publicações do petsitter a partir da API.
 // Loads the petsitter's posts from the API.
 const loadPosts = async () => {
@@ -274,15 +284,8 @@ const loadPosts = async () => {
     postsError.value = '';
 
     try {
-        const res = await fetch(
+        const res = await petsitterApiFetch(
             `/api/petsitters/${petsitter.value.user_id}/posts`,
-            {
-                credentials: 'same-origin',
-                headers: {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-            },
         );
         const data = await res.json();
 
@@ -319,28 +322,19 @@ const confirmDeletePost = async () => {
     deletingPost.value = true;
 
     try {
-        // Get CSRF token
-        await fetch('/sanctum/csrf-cookie', {
-            method: 'GET',
-            credentials: 'same-origin',
-        });
-
-        const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-        const xsrfToken = match ? decodeURIComponent(match[1]) : '';
-
-        const response = await fetch(`/api/posts/${deletingPostId.value}`, {
-            method: 'DELETE',
-            credentials: 'same-origin',
-            headers: {
-                Accept: 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-XSRF-TOKEN': xsrfToken,
+        await ensureCsrfCookie();
+        const response = await petsitterApiFetch(
+            `/api/posts/${deletingPostId.value}`,
+            {
+                method: 'DELETE',
             },
-        });
+        );
 
         if (response.ok || response.status === 204) {
             // Remove o post da lista local
-            posts.value = posts.value.filter((post) => post.id !== deletingPostId.value);
+            posts.value = posts.value.filter(
+                (post) => post.id !== deletingPostId.value,
+            );
             showDeletePostModal.value = false;
             deletingPostId.value = null;
         } else {
@@ -394,16 +388,16 @@ const loadServices = async () => {
     servicesError.value = '';
 
     try {
-        const response = await fetch(`/api/petsitters/${petsitter.value.user_id}/services`, {
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        });
+        const response = await petsitterApiFetch(
+            `/api/petsitters/${petsitter.value.user_id}/services`,
+        );
         const data = await response.json().catch(() => ({}));
 
         if (response.ok) {
             services.value = data.data ?? [];
         } else {
-            servicesError.value = data.message ?? 'Não foi possível carregar os serviços.';
+            servicesError.value =
+                data.message ?? 'Não foi possível carregar os serviços.';
         }
     } catch {
         servicesError.value = 'Erro de rede ao carregar os serviços.';
@@ -445,23 +439,14 @@ async function saveService() {
     serviceFormError.value = '';
 
     try {
-        await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-        const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-        const xsrfToken = match ? decodeURIComponent(match[1]) : '';
+        await ensureCsrfCookie();
         const isEditing = editingServiceId.value !== null;
-        const response = await fetch(
+        const response = await petsitterApiFetch(
             isEditing
                 ? `/api/services/${editingServiceId.value}`
                 : `/api/petsitters/${petsitter.value.user_id}/services`,
             {
                 method: isEditing ? 'PUT' : 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-XSRF-TOKEN': xsrfToken,
-                },
                 body: JSON.stringify(serviceForm.value),
             },
         );
@@ -469,18 +454,24 @@ async function saveService() {
 
         if (response.ok) {
             const savedService = data.data as PetsitterService;
-            const index = services.value.findIndex((service) => service.id === savedService.id);
+            const index = services.value.findIndex(
+                (service) => service.id === savedService.id,
+            );
             if (index === -1) services.value.push(savedService);
             else services.value[index] = savedService;
             services.value.sort((a, b) => a.type.localeCompare(b.type));
             cancelServiceForm();
         } else if (data.errors) {
             serviceFieldErrors.value = Object.fromEntries(
-                Object.entries(data.errors).map(([field, messages]) => [field, (messages as string[])[0]]),
+                Object.entries(data.errors).map(([field, messages]) => [
+                    field,
+                    (messages as string[])[0],
+                ]),
             );
             serviceFormError.value = data.message ?? '';
         } else {
-            serviceFormError.value = data.message ?? 'Não foi possível guardar o serviço.';
+            serviceFormError.value =
+                data.message ?? 'Não foi possível guardar o serviço.';
         }
     } catch {
         serviceFormError.value = 'Erro de rede ao guardar o serviço.';
@@ -490,31 +481,33 @@ async function saveService() {
 }
 
 async function deleteService(service: PetsitterService) {
-    if (!canEdit.value || !window.confirm(`Tem a certeza que quer apagar o serviço ${serviceTypeLabel(service.type)}?`)) return;
+    if (
+        !canEdit.value ||
+        !window.confirm(
+            `Tem a certeza que quer apagar o serviço ${serviceTypeLabel(service.type)}?`,
+        )
+    )
+        return;
 
     deletingServiceId.value = service.id;
     servicesError.value = '';
 
     try {
-        await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-        const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-        const xsrfToken = match ? decodeURIComponent(match[1]) : '';
-        const response = await fetch(`/api/services/${service.id}`, {
-            method: 'DELETE',
-            credentials: 'same-origin',
-            headers: {
-                Accept: 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-XSRF-TOKEN': xsrfToken,
-            },
-        });
+        await ensureCsrfCookie();
+        const response = await petsitterApiFetch(
+            `/api/services/${service.id}`,
+            { method: 'DELETE' },
+        );
 
         if (response.ok || response.status === 204) {
-            services.value = services.value.filter((item) => item.id !== service.id);
+            services.value = services.value.filter(
+                (item) => item.id !== service.id,
+            );
             if (editingServiceId.value === service.id) cancelServiceForm();
         } else {
             const data = await response.json().catch(() => ({}));
-            servicesError.value = data.message ?? 'Não foi possível apagar o serviço.';
+            servicesError.value =
+                data.message ?? 'Não foi possível apagar o serviço.';
         }
     } catch {
         servicesError.value = 'Erro de rede ao apagar o serviço.';
@@ -565,36 +558,22 @@ const saveAvailability = async () => {
     saveSuccess.value = false;
 
     try {
-        // Get CSRF token
-        await fetch('/sanctum/csrf-cookie', {
-            method: 'GET',
-            credentials: 'same-origin',
-        });
-
-        const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-        const xsrfToken = match ? decodeURIComponent(match[1]) : '';
-
-        const response = await fetch('/api/petsitters/availability/days', {
-            method: 'PUT',
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-XSRF-TOKEN': xsrfToken,
+        await ensureCsrfCookie();
+        const response = await petsitterApiFetch(
+            '/api/petsitters/availability/days',
+            {
+                method: 'PUT',
+                body: JSON.stringify({
+                    days: editingDays.value,
+                    petsitter_id: petsitter.value?.user_id,
+                }),
             },
-            body: JSON.stringify({
-                days: editingDays.value,
-                petsitter_id: petsitter.value?.user_id,
-            }),
-        });
+        );
 
         if (response.ok) {
             const data = await response.json();
-            // Update the local petsitter data
             if (data.data && data.data.availability_days !== undefined) {
-                (props.petsitter as any).availability_days =
-                    data.data.availability_days;
+                savedAvailabilityDays.value = data.data.availability_days;
             }
             isEditing.value = false;
             saveSuccess.value = true;
@@ -628,60 +607,10 @@ const saveAvailability = async () => {
         <div class="container">
             <!-- Barra de navegação com links principais. -->
             <!-- Navigation bar with main links. -->
-            <nav
-                class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4"
-            >
-                <a
-                    class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2"
-                    href="/"
-                >
-                    <img
-                        :src="logoPatudo"
-                        alt="Patudo"
-                        width="70"
-                        height="70"
-                    />
-                    <span>Patudo</span>
-                </a>
-
-                <div class="nav nav-pills border rounded-pill p-1 mx-auto">
-                    <a v-if="showOwnerNavigation" class="nav-link text-dark rounded-pill px-4" href="/"
-                    >Início</a
-                    >
-                    <a
-                        class="nav-link text-dark rounded-pill px-4"
-                        href="/orders"
-                    >Pedidos</a
-                    >
-                    <a
-                        v-if="showOwnerNavigation"
-                        class="nav-link text-dark rounded-pill px-4"
-                        href="/favorites"
-                    >
-                        Favoritos
-                    </a>
-                    <a
-                        class="nav-link text-dark rounded-pill px-4"
-                        href="/reservations"
-                    >
-                        Reservas
-                    </a>
-                    <AdminNavigationMenu />
-                </div>
-
-                <div class="d-flex align-items-center gap-3">
-                    <HeaderNotificationsChat />
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3"
-                    >
-                        <LogOut :size="16" />
-                        <span>Sair</span>
-                    </Link>
-                </div>
-            </nav>
+            <PetsitterNavigation
+                :active="null"
+                :show-owner-navigation="showOwnerNavigation"
+            />
 
             <h1 class="text-center fw-bold display-5 mt-5 pt-4 mb-4">
                 {{ isOwnProfile ? 'O meu perfil' : 'Perfil do Petsitter' }}
@@ -763,7 +692,9 @@ const saveAvailability = async () => {
                         </div>
 
                         <div class="col-12 col-md-4">
-                            <div class="border-start border-secondary ps-4 py-2">
+                            <div
+                                class="border-start border-secondary ps-4 py-2"
+                            >
                                 <p class="fs-5 text-muted mb-1">
                                     Rating {{ formatRating(displayRating) }}
                                 </p>
@@ -797,8 +728,12 @@ const saveAvailability = async () => {
                         <section
                             class="card bg-white border border-primary rounded-4 p-3 px-md-4 info-card"
                         >
-                            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-                                <h2 class="h5 fw-semibold mb-0">Serviços e preços</h2>
+                            <div
+                                class="d-flex align-items-center justify-content-between gap-2 mb-3"
+                            >
+                                <h2 class="h5 fw-semibold mb-0">
+                                    Serviços e preços
+                                </h2>
                                 <button
                                     v-if="canEdit"
                                     type="button"
@@ -811,18 +746,35 @@ const saveAvailability = async () => {
                                 </button>
                             </div>
 
-                            <p v-if="servicesLoading" class="small text-muted">A carregar serviços...</p>
-                            <p v-if="servicesError" class="small text-danger" role="alert">{{ servicesError }}</p>
+                            <p v-if="servicesLoading" class="small text-muted">
+                                A carregar serviços...
+                            </p>
+                            <p
+                                v-if="servicesError"
+                                class="small text-danger"
+                                role="alert"
+                            >
+                                {{ servicesError }}
+                            </p>
                             <div
                                 v-for="service in services"
                                 :key="service.id"
                                 class="border-bottom pb-2 mb-2 small text-muted"
                             >
-                                <div class="d-flex align-items-center justify-content-between gap-2">
-                                    <span>{{ serviceTypeLabel(service.type) }}</span>
-                                    <span class="fw-semibold">{{ formatServicePrice(service.price) }}</span>
+                                <div
+                                    class="d-flex align-items-center justify-content-between gap-2"
+                                >
+                                    <span>{{
+                                        serviceTypeLabel(service.type)
+                                    }}</span>
+                                    <span class="fw-semibold">{{
+                                        formatServicePrice(service.price)
+                                    }}</span>
                                 </div>
-                                <div v-if="canEdit" class="d-flex justify-content-end gap-2 mt-2">
+                                <div
+                                    v-if="canEdit"
+                                    class="d-flex justify-content-end gap-2 mt-2"
+                                >
                                     <button
                                         type="button"
                                         class="patudo-icon-action patudo-icon-action-edit"
@@ -837,7 +789,9 @@ const saveAvailability = async () => {
                                         class="patudo-icon-action patudo-icon-action-delete"
                                         :aria-label="`Apagar serviço ${serviceTypeLabel(service.type)}`"
                                         :title="`Apagar serviço ${serviceTypeLabel(service.type)}`"
-                                        :disabled="deletingServiceId === service.id"
+                                        :disabled="
+                                            deletingServiceId === service.id
+                                        "
                                         @click="deleteService(service)"
                                     >
                                         <Trash2 :size="16" aria-hidden="true" />
@@ -845,14 +799,31 @@ const saveAvailability = async () => {
                                 </div>
                             </div>
 
-                            <p v-if="!servicesLoading && !services.length" class="small text-muted mb-0">
+                            <p
+                                v-if="!servicesLoading && !services.length"
+                                class="small text-muted mb-0"
+                            >
                                 Ainda não foram adicionados serviços.
                             </p>
 
-                            <form v-if="serviceFormOpen && canEdit" class="border-top pt-3 mt-3" @submit.prevent="saveService">
-                                <h3 class="h6 fw-semibold">{{ editingServiceId === null ? 'Novo serviço' : 'Editar serviço' }}</h3>
+                            <form
+                                v-if="serviceFormOpen && canEdit"
+                                class="border-top pt-3 mt-3"
+                                @submit.prevent="saveService"
+                            >
+                                <h3 class="h6 fw-semibold">
+                                    {{
+                                        editingServiceId === null
+                                            ? 'Novo serviço'
+                                            : 'Editar serviço'
+                                    }}
+                                </h3>
                                 <div class="mb-2">
-                                    <label for="service-type" class="form-label small">Nome do serviço</label>
+                                    <label
+                                        for="service-type"
+                                        class="form-label small"
+                                        >Nome do serviço</label
+                                    >
                                     <input
                                         id="service-type"
                                         v-model="serviceForm.type"
@@ -861,15 +832,28 @@ const saveAvailability = async () => {
                                         placeholder="Ex.: Passeio, Pet Sitting, Banho..."
                                         required
                                         class="form-control form-control-sm"
-                                        :class="{ 'is-invalid': serviceFieldErrors.type }"
-                                        :aria-invalid="!!serviceFieldErrors.type"
+                                        :class="{
+                                            'is-invalid':
+                                                serviceFieldErrors.type,
+                                        }"
+                                        :aria-invalid="
+                                            !!serviceFieldErrors.type
+                                        "
                                     />
-                                    <div v-if="serviceFieldErrors.type" class="invalid-feedback d-block" role="alert">
+                                    <div
+                                        v-if="serviceFieldErrors.type"
+                                        class="invalid-feedback d-block"
+                                        role="alert"
+                                    >
                                         {{ serviceFieldErrors.type }}
                                     </div>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="service-price" class="form-label small">Preço (€)</label>
+                                    <label
+                                        for="service-price"
+                                        class="form-label small"
+                                        >Preço (€)</label
+                                    >
                                     <input
                                         id="service-price"
                                         v-model="serviceForm.price"
@@ -877,20 +861,48 @@ const saveAvailability = async () => {
                                         min="0"
                                         step="0.01"
                                         class="form-control form-control-sm"
-                                        :class="{ 'is-invalid': serviceFieldErrors.price }"
-                                        :aria-invalid="!!serviceFieldErrors.price"
+                                        :class="{
+                                            'is-invalid':
+                                                serviceFieldErrors.price,
+                                        }"
+                                        :aria-invalid="
+                                            !!serviceFieldErrors.price
+                                        "
                                     />
-                                    <div v-if="serviceFieldErrors.price" class="invalid-feedback d-block" role="alert">
+                                    <div
+                                        v-if="serviceFieldErrors.price"
+                                        class="invalid-feedback d-block"
+                                        role="alert"
+                                    >
                                         {{ serviceFieldErrors.price }}
                                     </div>
                                 </div>
-                                <p v-if="serviceFormError" class="small text-danger" role="alert">{{ serviceFormError }}</p>
+                                <p
+                                    v-if="serviceFormError"
+                                    class="small text-danger"
+                                    role="alert"
+                                >
+                                    {{ serviceFormError }}
+                                </p>
                                 <div class="d-flex justify-content-end gap-2">
-                                    <button type="button" class="btn btn-outline-danger-secondary btn-sm" :disabled="savingService" @click="cancelServiceForm">
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-danger-secondary btn-sm"
+                                        :disabled="savingService"
+                                        @click="cancelServiceForm"
+                                    >
                                         Cancelar
                                     </button>
-                                    <button type="submit" class="btn btn-primary btn-sm" :disabled="savingService">
-                                        {{ savingService ? 'A guardar...' : 'Guardar' }}
+                                    <button
+                                        type="submit"
+                                        class="btn btn-primary btn-sm"
+                                        :disabled="savingService"
+                                    >
+                                        {{
+                                            savingService
+                                                ? 'A guardar...'
+                                                : 'Guardar'
+                                        }}
                                     </button>
                                 </div>
                             </form>
@@ -936,38 +948,15 @@ const saveAvailability = async () => {
                                     "
                                 >
                                     <span>{{ day.label.slice(0, 3) }}</span>
-                                    <svg
+                                    <Check
                                         v-if="
                                             currentAvailabilityDays.includes(
                                                 day.value,
                                             )
                                         "
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        width="18"
-                                        height="18"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="1.5"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    >
-                                        <path d="M3 12.5l6 6L21 6" />
-                                    </svg>
-                                    <svg
-                                        v-else
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        width="18"
-                                        height="18"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="1.5"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    >
-                                        <path d="M4 4l16 16M20 4L4 20" />
-                                    </svg>
+                                        :size="18"
+                                    />
+                                    <X v-else :size="18" />
                                 </div>
                             </div>
 
@@ -987,59 +976,36 @@ const saveAvailability = async () => {
                                         @click="toggleDay(day.value)"
                                     >
                                         <span>{{ day.label.slice(0, 3) }}</span>
-                                        <svg
-                                            v-if="editingDays.includes(day.value)"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="18"
-                                            height="18"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="1.5"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        >
-                                            <path d="M3 12.5l6 6L21 6" />
-                                        </svg>
-                                        <svg
-                                            v-else
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="18"
-                                            height="18"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="1.5"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        >
-                                            <path d="M4 4l16 16M20 4L4 20" />
-                                        </svg>
+                                        <Check
+                                            v-if="
+                                                editingDays.includes(day.value)
+                                            "
+                                            :size="18"
+                                        />
+                                        <X v-else :size="18" />
                                     </button>
                                 </div>
 
-                                        <div class="d-flex gap-2 mt-3">
-                                            <button
-                                                type="button"
-                                                class="btn btn-aceitar btn-sm rounded-pill"
-                                                :disabled="saving"
-                                                @click="saveAvailability"
-                                            >
-                                                {{
-                                                    saving
-                                                        ? 'A guardar...'
-                                                        : 'Guardar'
-                                                }}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="btn btn-outline-danger btn-sm rounded-pill"
-                                                :disabled="saving"
-                                                @click="cancelEditing"
-                                            >
-                                                Cancelar
-                                            </button>
-                                        </div>
+                                <div class="d-flex gap-2 mt-3">
+                                    <button
+                                        type="button"
+                                        class="btn btn-aceitar btn-sm rounded-pill"
+                                        :disabled="saving"
+                                        @click="saveAvailability"
+                                    >
+                                        {{
+                                            saving ? 'A guardar...' : 'Guardar'
+                                        }}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-danger btn-sm rounded-pill"
+                                        :disabled="saving"
+                                        @click="cancelEditing"
+                                    >
+                                        Cancelar
+                                    </button>
+                                </div>
 
                                 <div
                                     v-if="saveError"
@@ -1108,8 +1074,8 @@ const saveAvailability = async () => {
                                         {{ post.description }}
                                     </p>
                                     <small class="post-date">{{
-                                            formatDateTime(post.created_at)
-                                        }}</small>
+                                        formatDateTime(post.created_at)
+                                    }}</small>
                                 </div>
 
                                 <div class="post-actions">
@@ -1134,7 +1100,6 @@ const saveAvailability = async () => {
                                         <Trash2 :size="16" aria-hidden="true" />
                                     </button>
                                 </div>
-
                             </article>
 
                             <button
@@ -1143,8 +1108,14 @@ const saveAvailability = async () => {
                                 class="add-post-card w-100 card bg-white border border-primary rounded-4 p-4 text-center d-flex flex-column align-items-center justify-content-center gap-2"
                                 @click="showNewPostModal = true"
                             >
-                                <CirclePlus :size="56" :stroke-width="1" class="text-primary" />
-                                <span class="small text-muted">Adicionar nova publicação</span>
+                                <CirclePlus
+                                    :size="56"
+                                    :stroke-width="1"
+                                    class="text-primary"
+                                />
+                                <span class="small text-muted"
+                                    >Adicionar nova publicação</span
+                                >
                             </button>
                         </div>
                     </div>
@@ -1173,7 +1144,10 @@ const saveAvailability = async () => {
             :show="showDeletePostModal"
             title="Remover Publicação"
             variant="primary"
-            :item-name="deletingPostId !== null ? posts.find(p => p.id === deletingPostId)?.title : undefined"
+            :item-name="
+                posts.find((post) => post.id === deletingPostId)?.title ??
+                undefined
+            "
             :deleting="deletingPost"
             @close="cancelDeletePost"
             @confirmed="confirmDeletePost"
@@ -1182,7 +1156,11 @@ const saveAvailability = async () => {
         <!-- Edit Post Modal -->
         <ModalEditPost
             :show="showEditPostModal"
-            :post="editingPostId !== null ? posts.find(p => p.id === editingPostId) ?? null : null"
+            :post="
+                editingPostId !== null
+                    ? (posts.find((p) => p.id === editingPostId) ?? null)
+                    : null
+            "
             @close="cancelEditPost"
             @updated="onPostUpdated"
         />
