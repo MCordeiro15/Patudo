@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { Check, Heart, LogOut, UserRound, X } from '@lucide/vue';
+import { Check, Heart, UserRound, X } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
-import logoPatudo from '@/../../assets/logoPatudo.svg';
-import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
-import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
+import PetsitterNavigation from '@/components/PetsitterNavigation.vue';
 import ModalReportPetsitter from '@/pages/Modals/ModalReportPetsitter.vue';
 import type { Post } from '@/types/post';
+import {
+    ensureCsrfCookie,
+    petsitterApiFetch,
+} from '@/composables/usePetsitterApi';
 
 // O id vem do controller (/petsitters/{id}) ou do URL: /profile-owner-view?petsitter=ID
 const props = defineProps<{ petsitterId?: number | string }>();
@@ -17,25 +19,6 @@ const petsitterId = props.petsitterId
 const bookingUrl = computed(() =>
     petsitterId ? `/booking?petsitter=${encodeURIComponent(petsitterId)}` : '/booking',
 );
-
-function getXsrf(): string {
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-function apiFetch(url: string, options: RequestInit = {}) {
-    return fetch(url, {
-        credentials: 'same-origin',
-        ...options,
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': getXsrf(),
-            ...options.headers,
-        },
-    });
-}
 
 const feedback = ref('');
 
@@ -61,17 +44,17 @@ function formatDate(date: string | null): string {
 
 const loadPosts = async () => {
     if (!petsitterId) return;
-    const res = await apiFetch(`/api/petsitters/${petsitterId}/posts`);
-    if (res.ok) posts.value = (await res.json()).data;
+    const response = await petsitterApiFetch(`/api/petsitters/${petsitterId}/posts`);
+    if (response.ok) posts.value = (await response.json()).data;
 };
 
 const isFavourite = ref(false);
 
 const loadFavourite = async () => {
     if (!petsitterId) return;
-    const res = await apiFetch('/api/favourites');
-    if (res.ok) {
-        const list: { user_id?: number; id?: number }[] = (await res.json()).data;
+    const response = await petsitterApiFetch('/api/favourites');
+    if (response.ok) {
+        const list: { user_id?: number; id?: number }[] = (await response.json()).data;
         isFavourite.value = list.some(
             (p) => String(p.user_id ?? p.id) === petsitterId,
         );
@@ -81,17 +64,27 @@ const loadFavourite = async () => {
 const toggleFavourite = async () => {
     if (!petsitterId) return;
     feedback.value = '';
-    await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-    const res = isFavourite.value
-        ? await apiFetch(`/api/favourites/${petsitterId}`, { method: 'DELETE' })
-        : await apiFetch('/api/favourites', {
-            method: 'POST',
-            body: JSON.stringify({ petsitter_id: Number(petsitterId) }),
-        });
-    if (res.ok) {
-        isFavourite.value = !isFavourite.value;
-    } else {
-        feedback.value = (await res.json().catch(() => ({}))).message ?? 'Não foi possível atualizar os favoritos.';
+    try {
+        await ensureCsrfCookie();
+        const response = isFavourite.value
+            ? await petsitterApiFetch(`/api/favourites/${petsitterId}`, {
+                  method: 'DELETE',
+              })
+            : await petsitterApiFetch('/api/favourites', {
+                  method: 'POST',
+                  body: JSON.stringify({ petsitter_id: Number(petsitterId) }),
+              });
+
+        if (response.ok) {
+            isFavourite.value = !isFavourite.value;
+        } else {
+            feedback.value =
+                (await response.json().catch(() => ({}))).message ??
+                'Não foi possível atualizar os favoritos.';
+        }
+    } catch (e) {
+        feedback.value =
+            e instanceof Error ? e.message : 'Não foi possível atualizar os favoritos.';
     }
 };
 
@@ -100,19 +93,24 @@ const showReportModal = ref(false);
 const submitReport = async (payload: { reason: string; description: string }) => {
     if (!petsitterId) return;
     feedback.value = '';
-    await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-    const res = await apiFetch('/api/support-tickets', {
-        method: 'POST',
-        body: JSON.stringify({
-            reported_user_id: Number(petsitterId),
-            subject: payload.reason,
-            description: payload.description || payload.reason,
-            type: 'complaint',
-        }),
-    });
-    feedback.value = res.ok
-        ? 'Denúncia enviada. Obrigado!'
-        : 'Não foi possível enviar a denúncia.';
+    try {
+        await ensureCsrfCookie();
+        const response = await petsitterApiFetch('/api/support-tickets', {
+            method: 'POST',
+            body: JSON.stringify({
+                reported_user_id: Number(petsitterId),
+                subject: payload.reason,
+                description: payload.description || payload.reason,
+                type: 'complaint',
+            }),
+        });
+        feedback.value = response.ok
+            ? 'Denúncia enviada. Obrigado!'
+            : 'Não foi possível enviar a denúncia.';
+    } catch (e) {
+        feedback.value =
+            e instanceof Error ? e.message : 'Não foi possível enviar a denúncia.';
+    }
 };
 
 onMounted(() => {
@@ -151,8 +149,8 @@ const servicesError = ref('');
 
 const loadPetsitter = async () => {
     if (!petsitterId) return;
-    const res = await apiFetch(`/api/petsitters/${petsitterId}`);
-    if (res.ok) petsitter.value = (await res.json()).data;
+    const response = await petsitterApiFetch(`/api/petsitters/${petsitterId}`);
+    if (response.ok) petsitter.value = (await response.json()).data;
     else feedback.value = 'Não foi possível carregar o petsitter.';
 };
 
@@ -162,9 +160,9 @@ const loadServices = async () => {
     servicesError.value = '';
 
     try {
-        const res = await apiFetch(`/api/petsitters/${petsitterId}/services`);
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) services.value = data.data ?? [];
+        const response = await petsitterApiFetch(`/api/petsitters/${petsitterId}/services`);
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) services.value = data.data ?? [];
         else servicesError.value = data.message ?? 'Não foi possível carregar os serviços.';
     } catch {
         servicesError.value = 'Erro de rede ao carregar os serviços.';
@@ -241,58 +239,7 @@ const displayMemberSince = computed(() =>
 
         <main class="patudo-content flex-grow-1 py-4">
             <div class="container">
-                <nav
-                    class="navbar navbar-expand-lg bg-white border border-primary rounded-4 px-3 px-md-4"
-                >
-                    <a
-                        class="navbar-brand fw-bold fs-3 d-flex align-items-center gap-2"
-                        href="/"
-                    >
-                        <img
-                            :src="logoPatudo"
-                            alt="Patudo"
-                            width="70"
-                            height="70"
-                        />
-                        <span>Patudo</span>
-                    </a>
-                    <div class="nav nav-pills border rounded-pill p-1 mx-auto">
-                        <a class="nav-link active rounded-pill px-4" href="/"
-                        >Início</a
-                        >
-                        <a
-                            class="nav-link text-dark rounded-pill px-4"
-                            href="/orders"
-                        >Pedidos</a
-                        >
-                        <a
-                            class="nav-link text-dark rounded-pill px-4"
-                            href="/favorites"
-                        >
-                            Favoritos
-                        </a>
-                        <a
-                            class="nav-link text-dark rounded-pill px-4"
-                            href="/reservations"
-                        >
-                            Reservas
-                        </a>
-                        <AdminNavigationMenu />
-                    </div>
-
-                    <div class="d-flex align-items-center gap-3">
-                        <HeaderNotificationsChat />
-                        <Link
-                            href="/logout"
-                            method="post"
-                            as="button"
-                            class="btn btn-outline-danger rounded-pill d-flex align-items-center gap-2 px-3"
-                        >
-                            <LogOut :size="16" />
-                            <span>Sair</span>
-                        </Link>
-                    </div>
-                </nav>
+                <PetsitterNavigation />
 
                 <h1 class="text-center fw-bold display-5 mt-5 pt-4 mb-4">Perfil do Petsitter</h1>
 

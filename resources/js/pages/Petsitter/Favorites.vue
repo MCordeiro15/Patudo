@@ -5,25 +5,7 @@ import { onMounted, ref } from 'vue';
 import logoPatudo from '@/../../assets/logoPatudo.svg';
 import AdminNavigationMenu from '@/components/AdminNavigationMenu.vue';
 import HeaderNotificationsChat from '@/components/HeaderNotificationsChat.vue';
-
-function getXsrf(): string {
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-function apiFetch(url: string, options: RequestInit = {}) {
-    return fetch(url, {
-        credentials: 'same-origin',
-        ...options,
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': getXsrf(),
-            ...options.headers,
-        },
-    });
-}
+import { petsitterApiFetch } from '@/composables/usePetsitterApi';
 
 interface FavoritePetsitter {
     id: number;
@@ -56,30 +38,43 @@ function formatAnimalTag(animal: string): string {
 const favourites = ref<FavoritePetsitter[]>([]);
 const feedback = ref('');
 
-const logout = () => {
-    router.post('/logout');
-};
-
 const loadFavourites = async () => {
-    const res = await apiFetch('/api/favourites');
-    if (res.ok) {
-        const data = await res.json();
+    try {
+        const response = await petsitterApiFetch('/api/favourites');
+        if (!response.ok) {
+            feedback.value = 'Não foi possível carregar os favoritos.';
+            return;
+        }
+
+        const data = await response.json();
         favourites.value = data.data ?? data;
-    } else {
+    } catch {
         feedback.value = 'Não foi possível carregar os favoritos.';
     }
 };
 
 const removeFavourite = async (petsitterId: number) => {
-    const res = await apiFetch(`/api/favourites/${petsitterId}`, { method: 'DELETE' });
-    if (res.ok) {
-        favourites.value = favourites.value.filter(
-            (p) => (p.petsitter_id ?? p.user_id ?? p.id) !== petsitterId
+    try {
+        const response = await petsitterApiFetch(
+            `/api/favourites/${petsitterId}`,
+            { method: 'DELETE' },
         );
-    } else {
+        if (!response.ok) {
+            feedback.value = 'Não foi possível remover dos favoritos.';
+            return;
+        }
+
+        favourites.value = favourites.value.filter(
+            (petsitter) =>
+                (petsitter.petsitter_id ?? petsitter.user_id ?? petsitter.id) !==
+                petsitterId,
+        );
+    } catch {
         feedback.value = 'Não foi possível remover dos favoritos.';
     }
 };
+
+const logout = () => router.post('/logout');
 
 onMounted(() => {
     void loadFavourites();
