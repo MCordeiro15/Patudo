@@ -98,6 +98,13 @@ textarea,
     --bs-btn-disabled-color: #ffffff;
     --bs-btn-hover-bg: var(--patudo-laranjaVivo);
     --bs-btn-hover-border-color: var(--patudo-laranjaVivo);
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-active-bg: var(--patudo-terracota-hover);
+    --bs-btn-active-border-color: var(--patudo-terracota-hover);
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-focus-bg: var(--patudo-laranjaVivo);
+    --bs-btn-focus-border-color: var(--patudo-laranjaVivo);
+    --bs-btn-focus-color: #ffffff;
     --bs-btn-color: #ffffff;
     --bs-btn-padding-y: 0.6rem;
     --bs-btn-padding-x: 1.6rem;
@@ -117,6 +124,9 @@ textarea,
     --bs-btn-active-bg: var(--patudo-bege);
     --bs-btn-active-border-color: var(--patudo-laranjaVivo);
     --bs-btn-active-color: var(--patudo-terracota);
+    --bs-btn-focus-bg: var(--patudo-bege);
+    --bs-btn-focus-border-color: var(--patudo-laranjaVivo);
+    --bs-btn-focus-color: var(--patudo-terracota);
     --bs-btn-padding-y: 0.6rem;
     --bs-btn-padding-x: 1.6rem;
     --bs-btn-font-size: 0.8rem;
