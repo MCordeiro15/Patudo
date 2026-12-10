@@ -362,7 +362,7 @@ class ExportedDataSeeder extends Seeder
         Animal::query()->delete();
         Post::query()->delete();
 
-        // Export Users (18 users)
+        // Export Users (19 users)
         $users = array (
   0 => 
   array (
@@ -507,7 +507,7 @@ class ExportedDataSeeder extends Seeder
     'is_admin' => 1,
     'account_status' => 'active',
     'created_at' => '2026-11-27 10:23:42',
-    'updated_at' => '2026-12-05 11:57:15',
+    'updated_at' => '2026-12-09 09:54:32',
     'two_factor_confirmed_at' => NULL,
     'is_petsitter' => 0,
     'location' => NULL,
@@ -516,7 +516,7 @@ class ExportedDataSeeder extends Seeder
     'suspended_until' => NULL,
     'suspension_reason' => NULL,
     'weekly_summary_enabled' => 1,
-    'last_login_at' => '2026-12-05 11:57:15',
+    'last_login_at' => '2026-12-09 09:54:32',
   ),
   7 => 
   array (
@@ -759,6 +759,28 @@ class ExportedDataSeeder extends Seeder
     'suspension_reason' => 'teste',
     'weekly_summary_enabled' => 1,
     'last_login_at' => NULL,
+  ),
+  18 => 
+  array (
+    'id' => 19,
+    'name' => 'Joao',
+    'email' => 'joao@gmail.com',
+    'phone' => NULL,
+    'email_verified_at' => NULL,
+    'password' => '$2y$12$LiRxPQob7qf6b7wIbGQs3OKyFhGp1Nw7HqtPJ.IzLcXgIyebpfHsC',
+    'is_admin' => 0,
+    'account_status' => 'active',
+    'created_at' => '2026-12-10 12:09:28',
+    'updated_at' => '2026-12-10 12:09:28',
+    'two_factor_confirmed_at' => NULL,
+    'is_petsitter' => 0,
+    'location' => NULL,
+    'about' => NULL,
+    'avatar' => NULL,
+    'suspended_until' => NULL,
+    'suspension_reason' => NULL,
+    'weekly_summary_enabled' => 1,
+    'last_login_at' => '2026-12-10 12:09:28',
   ),
 );
         $userColumns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('users'));
