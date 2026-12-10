@@ -2,9 +2,9 @@
 <!-- Component to delete the user's account. Includes confirmation and validation. -->
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
+import { Trash2 } from '@lucide/vue';
 import { useTemplateRef } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
@@ -24,15 +24,20 @@ const passwordInput = useTemplateRef('passwordInput');
 </script>
 
 <template>
-    <div class="space-y-6">
-        <Heading
-            variant="small"
-            title="Eliminar conta"
-            description="Elimina a tua conta e todos os respetivos dados"
-        />
-        <div
-            class="space-y-4 rounded-lg border border-destructive/20 bg-destructive/5 p-4"
-        >
+    <div class="delete-account-content">
+        <header class="settings-card-heading">
+            <span class="settings-card-icon" aria-hidden="true">
+                <Trash2 :size="22" />
+            </span>
+            <div>
+                <h2 class="settings-card-title">Eliminar conta</h2>
+                <p class="settings-card-description">
+                    Elimina a tua conta e todos os respetivos dados.
+                </p>
+            </div>
+        </header>
+
+        <div class="password-confirmation-note delete-account-warning">
             <div class="relative space-y-0.5">
                 <p class="font-medium text-destructive">Atenção</p>
                 <p class="text-sm text-muted-foreground">
@@ -43,7 +48,7 @@ const passwordInput = useTemplateRef('passwordInput');
                 <DialogTrigger as-child>
                     <button
                         type="button"
-                        class="btn btn-danger"
+                        class="btn btn-outline-danger"
                         data-test="delete-user-button"
                     >
                         Eliminar conta
@@ -61,10 +66,10 @@ const passwordInput = useTemplateRef('passwordInput');
                         v-slot="{ errors, processing, reset, clearErrors }"
                     >
                         <DialogHeader class="space-y-3">
-                            <DialogTitle
-                                >Tens a certeza de que queres eliminar a tua
-                                conta?</DialogTitle
-                            >
+                            <DialogTitle>
+                                Tens a certeza de que queres eliminar a tua
+                                conta?
+                            </DialogTitle>
                             <DialogDescription>
                                 A eliminação da conta também elimina
                                 permanentemente todos os teus dados. Introduz a
@@ -73,9 +78,9 @@ const passwordInput = useTemplateRef('passwordInput');
                         </DialogHeader>
 
                         <div class="grid gap-2">
-                            <Label for="password" class="sr-only"
-                                >Password</Label
-                            >
+                            <Label for="password" class="sr-only">
+                                Password
+                            </Label>
                             <PasswordInput
                                 id="password"
                                 name="password"

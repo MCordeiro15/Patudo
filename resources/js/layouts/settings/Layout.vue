@@ -42,7 +42,7 @@ const showOwnerNavigation = computed(
                 <div class="nav nav-pills border rounded-pill p-1 mx-auto">
                     <Link
                         v-if="showOwnerNavigation"
-                        class="nav-link active rounded-pill px-4"
+                        class="nav-link text-dark rounded-pill px-4"
                         href="/"
                     >
                         Início
@@ -90,13 +90,9 @@ const showOwnerNavigation = computed(
                 </p>
             </header>
 
-            <section
-                class="card bg-white border border-primary rounded-4 p-3 p-md-4"
-            >
-                <div class="account-settings-content mt-4">
-                    <slot />
-                </div>
-            </section>
+            <div class="account-settings-content">
+                <slot />
+            </div>
         </div>
     </main>
 </template>
@@ -104,8 +100,7 @@ const showOwnerNavigation = computed(
 <style scoped>
 .account-settings-content {
     width: 100%;
-    max-width: 48rem;
+    max-width: 68rem;
     margin-inline: auto;
 }
-
 </style>
